@@ -6,1107 +6,1701 @@
   <title>Lego Mosaic Creator</title>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet"/>
   <style>
-    .container { position: relative; display: flex; gap: 20px; margin: 20px; flex-wrap: wrap; }
-    #cropper-container img { max-width: 320px; height: auto; }
-    #mosaic-canvas { border: 1px solid #000; }
-    #color-counter { display: flex; flex-direction: column; gap: 10px; max-height: 80vh; overflow: auto; min-width: 260px; }
-    .color-box { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; }
-    .color-box.active { outline: 2px solid #1976d2; background: #eaf3ff; }
-    .color-swatch { width: 20px; height: 20px; border: 1px solid #000; border-radius: 2px; }
-    .color-meta { display: flex; flex-direction: column; line-height: 1.2; }
-    .color-name { font-weight: 600; }
-    .color-hex { opacity: .7; font-size: 12px; }
-    .toolbar { display:flex; gap:10px; align-items:center; margin: 10px 20px; flex-wrap: wrap; }
-    .toolbar label { font-family: system-ui, sans-serif; font-size: 14px; }
-    .toolbar input[type="number"] { width: 80px; }
-    .slider-wrap { display:flex; align-items:center; gap:6px; }
-    .slider-wrap output { min-width: 2ch; text-align: right; }
-    button { padding: 6px 10px; }
-    .subbar { display:flex; gap:12px; align-items:center; margin: 0 20px 10px; flex-wrap: wrap; font: 13px/1.3 system-ui, sans-serif; }
-    .subbar .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    #tile-tooltip { position: absolute; display:none; padding: 3px 6px; background: rgba(0,0,0,0.75); color:#fff; font: 12px/1 system-ui, sans-serif; border-radius: 4px; pointer-events: none; transform: translate(8px, 8px); white-space: nowrap; }
-    #tile-status { margin: 0 20px; font: 13px/1.4 system-ui, sans-serif; color: #333; }
-    .mini-btn { font-size: 12px; padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; background: #f7f7f7; cursor: pointer; }
-    .mini-btn[aria-pressed="true"] { border-color: #1976d2; background: #eaf3ff; color: #0b5cab; }
-    .right-controls { display:flex; gap: 6px; align-items:center; }
-    .selectbar { display:flex; gap:10px; align-items:center; margin: 8px 20px 0; flex-wrap: wrap; font: 13px/1.3 system-ui, sans-serif; }
-    .selectbar select, .selectbar input[type="color"] { height: 28px; }
-    .pill { padding: 2px 8px; border-radius: 999px; background:#f1f1f1; }
-    .dim { opacity: 0.65; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f7;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    /* ===== Header ===== */
+    header {
+      background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+      color: white;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(29,78,216,0.3);
+    }
+    header .logo { font-size: 1.5rem; }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+    header .save-badge {
+      margin-left: auto;
+      font-size: 11px;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+      opacity: 0.9;
+    }
+
+    /* ===== Toolbar ===== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+      padding: 10px 20px;
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+    }
+
+    /* ===== Buttons ===== */
+    button {
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.08s;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+    button:hover:not(:disabled) { background: #e2e8f0; border-color: #94a3b8; }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .btn-primary { background: #2563eb; color: #fff; border-color: #1d4ed8; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; border-color: #1e40af; }
+
+    .btn-success { background: #16a34a; color: #fff; border-color: #15803d; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .mini-btn {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+    }
+    .mini-btn:hover:not(:disabled) { background: #e2e8f0; }
+    .mini-btn[aria-pressed="true"] {
+      background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; font-weight: 600;
+    }
+
+    /* ===== Inputs ===== */
+    label { font-size: 13px; color: #475569; display: inline-flex; align-items: center; gap: 4px; }
+    input[type="number"] {
+      width: 62px; padding: 4px 6px;
+      border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; background: #f8fafc; color: #1e293b;
+    }
+    input[type="range"] { accent-color: #3b82f6; }
+    select {
+      padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 13px; background: #f8fafc; height: 30px; color: #1e293b;
+    }
+    input[type="color"] {
+      width: 36px; height: 30px; border: 1px solid #cbd5e1;
+      border-radius: 6px; padding: 2px; cursor: pointer;
+    }
+    input[type="file"] { font-size: 13px; color: #475569; }
+    input[type="checkbox"] { accent-color: #3b82f6; }
+
+    .slider-wrap { display: flex; align-items: center; gap: 6px; }
+    .slider-wrap output { min-width: 2ch; font-weight: 700; font-size: 13px; color: #1e293b; }
+
+    /* ===== Subbar ===== */
+    .subbar {
+      display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+      padding: 7px 20px; background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #475569;
+    }
+    .subbar .mono { font-family: ui-monospace, monospace; color: #1e293b; }
+    .subbar strong { color: #1e293b; }
+
+    /* ===== Plate Navigator ===== */
+    #plate-nav {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 20px; background: #fff; border-bottom: 1px solid #e2e8f0;
+    }
+    #plate-nav-label { font-size: 13px; font-weight: 600; color: #374151; white-space: nowrap; }
+    .plate-grid {
+      display: grid; gap: 3px;
+      border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 4px; background: #f8fafc;
+    }
+    .plate-cell {
+      width: 26px; height: 22px; border-radius: 5px;
+      border: 1px solid #cbd5e1; background: #e2e8f0;
+      cursor: pointer; font-size: 9px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      color: #64748b; transition: all 0.12s; user-select: none;
+      font-weight: 500;
+    }
+    .plate-cell:hover { background: #bfdbfe; border-color: #3b82f6; color: #1d4ed8; }
+    .plate-cell.focused { background: #2563eb; color: #fff; border-color: #1d4ed8; font-weight: 700; }
+    #focused-plate-label { font-size: 13px; color: #1d4ed8; font-weight: 600; display: none; }
+    #plate-nav-hint { font-size: 12px; color: #94a3b8; }
+
+    /* ===== Select bar ===== */
+    .selectbar {
+      display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center;
+      padding: 7px 20px; background: #fff;
+      border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #475569;
+    }
+    .pill {
+      padding: 2px 9px; border-radius: 999px;
+      background: #e2e8f0; font-size: 12px; font-weight: 600; color: #475569;
+    }
+
+    /* ===== Status ===== */
+    #tile-status {
+      padding: 5px 20px; font-size: 12px; color: #64748b;
+      background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+    }
+
+    /* ===== Main layout ===== */
+    .main-layout {
+      display: flex; gap: 16px; padding: 16px 20px;
+      align-items: flex-start; flex-wrap: wrap;
+    }
+
+    /* ===== Cropper ===== */
+    #cropper-container {
+      background: #fff; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.1);
+    }
+    #cropper-container img { max-width: 320px; height: auto; display: block; }
+
+    /* ===== Canvas ===== */
+    #mosaic-canvas {
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.13);
+      display: block;
+    }
+
+    /* ===== Color Counter ===== */
+    #color-counter {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 82vh; overflow-y: auto;
+      min-width: 240px; max-width: 280px;
+      padding-right: 2px;
+    }
+    #color-counter::-webkit-scrollbar { width: 5px; }
+    #color-counter::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    .color-box {
+      display: grid; grid-template-columns: 16px 18px 1fr auto;
+      gap: 6px; align-items: center;
+      padding: 5px 8px; border-radius: 8px;
+      background: #fff; border: 1px solid #e2e8f0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .color-box:hover { background: #f8fafc; }
+    .color-box.active { border-color: #3b82f6; background: #eff6ff; }
+
+    .color-have-cb { width: 13px; height: 13px; cursor: pointer; accent-color: #16a34a; flex-shrink: 0; }
+
+    .color-swatch {
+      width: 18px; height: 18px; border-radius: 5px;
+      border: 1px solid rgba(0,0,0,0.12);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .color-meta { display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+    .color-name { font-weight: 600; font-size: 11px; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .color-hex { font-size: 10px; color: #64748b; font-family: ui-monospace, monospace; }
+    .right-controls { display: flex; gap: 4px; align-items: center; }
+
+    /* ===== Tooltip ===== */
+    #tile-tooltip {
+      position: fixed; display: none;
+      padding: 4px 9px;
+      background: rgba(15,23,42,0.88);
+      color: #fff; font-size: 12px; border-radius: 6px;
+      pointer-events: none; transform: translate(14px, 10px);
+      white-space: nowrap; z-index: 100;
+    }
+
+    /* ===== Save Toast ===== */
+    #save-toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: #16a34a; color: white;
+      padding: 10px 20px; border-radius: 10px;
+      font-size: 14px; font-weight: 600;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+      transform: translateY(80px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 200; pointer-events: none;
+    }
+    #save-toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ===== Separator ===== */
+    .sep { width: 1px; height: 22px; background: #e2e8f0; flex-shrink: 0; }
+    .dim { opacity: 0.55; font-size: 12px; }
   </style>
 </head>
 <body>
-  <h1>Create a Lego Mosaic</h1>
 
-  <div class="toolbar">
-    <input type="file" id="imageInput" accept="image/*" />
-    <label>Grid Width:  <input type="number" id="gridWidthInput"  min="8" max="256" value="96" /></label>
-    <label>Grid Height: <input type="number" id="gridHeightInput" min="8" max="256" value="96" /></label>
-
-    <div class="slider-wrap">
-      <label for="tileScaleInput">Tile size:</label>
-      <input type="range" id="tileScaleInput" min="4" max="24" value="10" />
-      <output id="tileScaleOut">10</output>px
-    </div>
-
-    <label title="When checked, the crop aspect follows your baseplate canvas width:height (in tiles)">
-      <input type="checkbox" id="lockAspect" /> Lock crop to grid aspect
-    </label>
-
-    <button id="createButton" disabled>Create Mosaic</button>
-    <button id="undoButton">Undo</button>
-    <button id="resetButton">Reset</button>
-    <button id="downloadPNG">Download PNG</button>
-    <button id="autoPaletteBtn" title="Analyze cropped image and build a palette">Auto Palette…</button>
-    <button id="clearHighlightsBtn" title="Turn off all color highlights">Clear highlights</button>
+<header>
+  <span class="logo">🧱</span>
+  <h1>Lego Mosaic Creator</h1>
+  <div id="session-chip" style="display:none;margin-left:auto;align-items:center;gap:8px;background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:999px;font-size:12px">
+    <span>Code:</span>
+    <strong id="session-id-display" style="letter-spacing:0.1em;font-size:14px">–</strong>
+    <button onclick="copySessionId()" title="Copy code" style="background:none;border:none;color:white;cursor:pointer;padding:0;font-size:14px">📋</button>
   </div>
+  <span class="save-badge" id="save-badge" style="margin-left:8px"></span>
+</header>
 
-  <div class="subbar">
-    <strong>Crop Ratio:</strong>
-    <span class="mono" id="ratioSimplified">–</span>
-    <span>(<span class="mono" id="ratioDecimal">–</span>)</span>
-    <span>| Size: <span class="mono" id="cropSizePx">–</span></span>
-    <button id="fitWidthBtn"  title="Keep grid width, adjust height">Fit grid height to crop</button>
-    <button id="fitHeightBtn" title="Keep grid height, adjust width">Fit grid width to crop</button>
-
-    <span>| Highlighting: <span class="mono" id="highlightCount">0 colors</span></span>
-    <span>| Total tiles: <strong class="mono" id="totalTiles">9216</strong></span>
-
-    <span>| Baseplate size (tiles):
-      W <input type="number" id="bpWInput" min="8" max="64" value="32" style="width:70px">
-      × H <input type="number" id="bpHInput" min="8" max="64" value="32" style="width:70px">
-    </span>
-    <span>| Baseplates:</span>
-    <label>Rows: <input type="number" id="bpRowsInput" min="1" max="50" value="3" /></label>
-    <label>Cols: <input type="number" id="bpColsInput" min="1" max="50" value="3" /></label>
-    <span class="dim">(auto-min expands if too small)</span>
-    <span>| Capacity: <span class="mono" id="bpCapacity">3072</span></span>
-    <span>| Plates: <span class="mono" id="bpCount">9</span></span>
-    <span>| Unused cells: <span class="mono" id="bpUnused">0</span></span>
-    <span>| Baseplate aspect (W:H): <span class="mono" id="bpAspect">–</span></span>
+<div class="toolbar">
+  <input type="file" id="imageInput" accept="image/*" />
+  <div class="sep"></div>
+  <label>W: <input type="number" id="gridWidthInput"  min="8" max="256" value="96" /></label>
+  <label>H: <input type="number" id="gridHeightInput" min="8" max="256" value="96" /></label>
+  <div class="slider-wrap">
+    <label for="tileScaleInput">Tile px:</label>
+    <input type="range" id="tileScaleInput" min="4" max="36" value="10" />
+    <output id="tileScaleOut">10</output>
   </div>
+  <label title="Lock crop aspect to baseplate canvas">
+    <input type="checkbox" id="lockAspect" /> Lock aspect
+  </label>
+  <div class="sep"></div>
+  <button id="createButton" class="btn-primary" disabled>▶ Create Mosaic</button>
+  <button id="saveBtn" class="btn-success" title="Save mosaic to a JSON file">💾 Save</button>
+  <label class="mini-btn" style="cursor:pointer;padding:6px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:13px;font-weight:500" title="Load mosaic from a saved JSON file">📂 Load<input type="file" id="loadFileInput" accept=".json" style="display:none"/></label>
+  <button id="undoButton">↩ Undo</button>
+  <button id="resetButton">↺ Reset</button>
+  <button id="downloadPNG">⬇ PNG</button>
+  <button id="autoPaletteBtn">🎨 Auto Palette…</button>
+  <button id="clearHighlightsBtn">✕ Highlights</button>
+</div>
 
-  <div class="selectbar">
-    <button id="toggleSelectMode" class="mini-btn" aria-pressed="false" title="Drag a rectangle over the mosaic">Selection mode</button>
-    <button id="toggleMoveMode" class="mini-btn" aria-pressed="false" title="Drag the mosaic around the baseplate">Move mosaic</button>
-    <span>Selected: <span id="selectedCount" class="pill">0 tiles</span></span>
-    <label><input type="checkbox" id="affectOnlyHighlighted" /> Affect only highlighted colors</label>
-    <span>| Target color:</span>
-    <select id="paletteSelect"></select>
-    <input type="color" id="customColor" value="#ff0000" title="Pick custom color"/>
-    <label><input type="checkbox" id="addCustomToPalette" checked /> Add custom to palette</label>
-    <button id="applySelectionBtn" class="mini-btn">Apply to Selection</button>
-    <button id="clearSelectionBtn" class="mini-btn">Clear Selection</button>
-    <span>| Offset: Row <input id="offsetRowInput" type="number" min="0" value="0" style="width:70px"> Col <input id="offsetColInput" type="number" min="0" value="0" style="width:70px"></span>
-    <button id="centerBtn" class="mini-btn">Center</button>
+<div class="subbar">
+  <span><strong>Crop:</strong> <span class="mono" id="ratioSimplified">–</span>
+    (<span class="mono" id="ratioDecimal">–</span>)
+    | <span class="mono" id="cropSizePx">–</span></span>
+  <button class="mini-btn" id="fitWidthBtn">Fit height to crop</button>
+  <button class="mini-btn" id="fitHeightBtn">Fit width to crop</button>
+  <span>| Highlights: <span class="mono" id="highlightCount">0</span></span>
+  <span>| Tiles: <strong class="mono" id="totalTiles">9216</strong></span>
+  <span>| Plate:
+    W<input type="number" id="bpWInput" min="8" max="64" value="32" style="width:52px">
+    × H<input type="number" id="bpHInput" min="8" max="64" value="32" style="width:52px">
+  </span>
+  <span>| Grid:
+    R<input type="number" id="bpRowsInput" min="1" max="50" value="3" style="width:48px">
+    C<input type="number" id="bpColsInput" min="1" max="50" value="3" style="width:48px">
+  </span>
+  <span class="dim">Cap: <span class="mono" id="bpCapacity">–</span> | Plates: <span class="mono" id="bpCount">–</span> | Unused: <span class="mono" id="bpUnused">–</span> | Aspect: <span class="mono" id="bpAspect">–</span></span>
+</div>
+
+<!-- Plate Navigator -->
+<div id="plate-nav">
+  <span id="plate-nav-label">🔲 Plate Focus:</span>
+  <div class="plate-grid" id="plate-grid" style="grid-template-columns: repeat(3, 26px)"></div>
+  <button id="zoom-back-btn" class="mini-btn btn-primary" style="display:none">← All Plates</button>
+  <span id="focused-plate-label"></span>
+  <span id="plate-nav-hint" class="dim">Click a plate to zoom in to its 32×32 grid</span>
+</div>
+
+<div class="selectbar">
+  <button id="toggleSelectMode" class="mini-btn" aria-pressed="false">◻ Select</button>
+  <button id="toggleMoveMode" class="mini-btn" aria-pressed="false">✥ Move</button>
+  <span>Selected: <span id="selectedCount" class="pill">0</span></span>
+  <label><input type="checkbox" id="affectOnlyHighlighted" /> Highlighted only</label>
+  <span>| Color:</span>
+  <select id="paletteSelect"></select>
+  <input type="color" id="customColor" value="#ff0000" title="Custom color" />
+  <label><input type="checkbox" id="addCustomToPalette" checked /> Add to palette</label>
+  <button id="applySelectionBtn" class="mini-btn btn-primary">Apply</button>
+  <button id="clearSelectionBtn" class="mini-btn">Clear</button>
+  <span>| Offset: R<input id="offsetRowInput" type="number" min="0" value="0" style="width:52px">
+    C<input id="offsetColInput" type="number" min="0" value="0" style="width:52px"></span>
+  <button id="centerBtn" class="mini-btn">⊙ Center</button>
+</div>
+
+<!-- Border & plate bar -->
+<div class="selectbar" id="border-bar">
+  <label><input type="checkbox" id="borderEnabled" /> Border</label>
+  <label>Width (tiles): <input type="number" id="borderWidth" min="1" max="16" value="1" style="width:52px" /></label>
+  <span>| Color: <select id="borderColorSelect">
+    <option value="black">Black</option>
+    <option value="white">White</option>
+  </select></span>
+  <span class="sep"></span>
+  <span>Plate:</span>
+  <button id="plateColorToggle" class="mini-btn" title="Toggle plate background colour">⬜ White plate</button>
+</div>
+
+<!-- Cloud sync bar -->
+<div class="selectbar" id="sync-bar">
+  <span style="font-weight:600;color:#374151">☁️ Sync:</span>
+  <button id="cloudSaveBtn" class="btn-success" style="font-size:13px;padding:5px 12px">☁️ Save to cloud</button>
+  <span class="sep"></span>
+  <span>Load on another device:</span>
+  <input type="text" id="loadCodeInput" placeholder="ABC123" maxlength="8"
+    style="width:80px;text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:700;letter-spacing:0.1em;padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px" />
+  <button id="cloudLoadBtn" class="mini-btn">Load →</button>
+  <span id="sync-status" class="dim"></span>
+</div>
+
+<div id="tile-status">Hover or click a tile to see its position.</div>
+
+<div class="main-layout">
+  <div id="cropper-container">
+    <img id="image" src="" alt="upload to start" />
   </div>
+  <canvas id="mosaic-canvas"></canvas>
+  <div id="color-counter"></div>
+</div>
 
-  <div id="tile-status">Hover or click a tile to see its (row, column).</div>
+<div id="tile-tooltip"></div>
+<div id="save-toast">✓ Saved!</div>
 
-  <div class="container">
-    <div id="cropper-container">
-      <img id="image" src="" alt="upload to start" />
-    </div>
-    <canvas id="mosaic-canvas"></canvas>
-    <div id="color-counter"></div>
-    <div id="tile-tooltip"></div>
-  </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+<script>
+  // -------- Sanity checks --------
+  (function tests(){
+    const k = [255,0,0].join(',');
+    console.assert(k === '255,0,0', 'rgbToKey basic');
+    const gcd = (a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=b;b=a%b;a=t;}return a||1;};
+    console.assert(gcd(1920,1080) === 120, 'gcd 1920x1080');
+  })();
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
-  <script>
-    // -------- Minimal sanity checks (test cases) --------
-    (function tests(){
-      const k = [255,0,0].join(',');
-      console.assert(k === '255,0,0', 'rgbToKey basic');
-      const arr = k.split(',').map(Number);
-      console.assert(arr.length === 3 && arr[0] === 255 && arr[2] === 0, 'keyToRgb basic');
-      const hex = (n)=>('#'+[n[0],n[1],n[2]].map(x=>x.toString(16).padStart(2,'0')).join(''));
-      console.assert(hex([255,255,255]) === '#ffffff', 'rgbToHex white');
-      const gcd = (a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){const t=b;b=a%b;a=t;}return a||1;};
-      console.assert(gcd(1920,1080) === 120, 'gcd 1920x1080');
-      // Non-square baseplate aspect: bpW=32, bpH=48, cols=2, rows=1 => capW=64, capH=48 => aspect 64:48 = 4:3
-      const capAspect = (bpW, bpH, cols, rows) => (bpW*cols)/(bpH*rows);
-      console.assert(Math.abs(capAspect(32,48,2,1) - (64/48)) < 1e-9, 'baseplate canvas aspect width/height');
-    })();
+  // ------ DOM ------
+  const imageInput         = document.getElementById('imageInput');
+  const image              = document.getElementById('image');
+  const mosaicCanvas       = document.getElementById('mosaic-canvas');
+  const ctx                = mosaicCanvas.getContext('2d');
+  const createButton       = document.getElementById('createButton');
+  const undoButton         = document.getElementById('undoButton');
+  const resetButton        = document.getElementById('resetButton');
+  const downloadPNG        = document.getElementById('downloadPNG');
+  const autoPaletteBtn     = document.getElementById('autoPaletteBtn');
+  const clearHighlightsBtn = document.getElementById('clearHighlightsBtn');
+  const colorCounter       = document.getElementById('color-counter');
+  const gridWidthInput     = document.getElementById('gridWidthInput');
+  const gridHeightInput    = document.getElementById('gridHeightInput');
+  const tileScaleInput     = document.getElementById('tileScaleInput');
+  const tileScaleOut       = document.getElementById('tileScaleOut');
+  const tooltip            = document.getElementById('tile-tooltip');
+  const statusEl           = document.getElementById('tile-status');
+  const lockAspect         = document.getElementById('lockAspect');
+  const ratioSimplifiedEl  = document.getElementById('ratioSimplified');
+  const ratioDecimalEl     = document.getElementById('ratioDecimal');
+  const cropSizePxEl       = document.getElementById('cropSizePx');
+  const fitWidthBtn        = document.getElementById('fitWidthBtn');
+  const fitHeightBtn       = document.getElementById('fitHeightBtn');
+  const toggleSelectModeBtn= document.getElementById('toggleSelectMode');
+  const toggleMoveModeBtn  = document.getElementById('toggleMoveMode');
+  const selectedCountEl    = document.getElementById('selectedCount');
+  const affectOnlyHighlighted = document.getElementById('affectOnlyHighlighted');
+  const paletteSelect      = document.getElementById('paletteSelect');
+  const customColorInput   = document.getElementById('customColor');
+  const addCustomToPalette = document.getElementById('addCustomToPalette');
+  const applySelectionBtn  = document.getElementById('applySelectionBtn');
+  const clearSelectionBtn  = document.getElementById('clearSelectionBtn');
+  const offsetRowInput     = document.getElementById('offsetRowInput');
+  const offsetColInput     = document.getElementById('offsetColInput');
+  const centerBtn          = document.getElementById('centerBtn');
+  const totalTilesEl       = document.getElementById('totalTiles');
+  const bpWInput           = document.getElementById('bpWInput');
+  const bpHInput           = document.getElementById('bpHInput');
+  const bpRowsInput        = document.getElementById('bpRowsInput');
+  const bpColsInput        = document.getElementById('bpColsInput');
+  const bpCapacityEl       = document.getElementById('bpCapacity');
+  const bpCountEl          = document.getElementById('bpCount');
+  const bpUnusedEl         = document.getElementById('bpUnused');
+  const bpAspectEl         = document.getElementById('bpAspect');
+  const saveBtn            = document.getElementById('saveBtn');
+  const zoomBackBtn        = document.getElementById('zoom-back-btn');
+  const focusedPlateLabel  = document.getElementById('focused-plate-label');
+  const plateNavHint       = document.getElementById('plate-nav-hint');
+  const saveBadge          = document.getElementById('save-badge');
 
-    // ------ DOM ------
-    const imageInput = document.getElementById('imageInput');
-    const image = document.getElementById('image');
-    const mosaicCanvas = document.getElementById('mosaic-canvas');
-    const ctx = mosaicCanvas.getContext('2d');
-    const createButton = document.getElementById('createButton');
-    const undoButton = document.getElementById('undoButton');
-    const resetButton = document.getElementById('resetButton');
-    const downloadPNG = document.getElementById('downloadPNG');
-    const autoPaletteBtn = document.getElementById('autoPaletteBtn');
-    const clearHighlightsBtn = document.getElementById('clearHighlightsBtn');
-    const colorCounter = document.getElementById('color-counter');
-    const gridWidthInput  = document.getElementById('gridWidthInput');
-    const gridHeightInput = document.getElementById('gridHeightInput');
-    const tileScaleInput  = document.getElementById('tileScaleInput');
-    const tileScaleOut    = document.getElementById('tileScaleOut');
-    const tooltip = document.getElementById('tile-tooltip');
-    const statusEl = document.getElementById('tile-status');
-    const lockAspect = document.getElementById('lockAspect');
+  // ------ State ------
+  let cropper   = null;
+  let mosaicW   = parseInt(gridWidthInput.value);
+  let mosaicH   = parseInt(gridHeightInput.value);
+  let tileScale = parseInt(tileScaleInput.value);
 
-    const ratioSimplifiedEl = document.getElementById('ratioSimplified');
-    const ratioDecimalEl    = document.getElementById('ratioDecimal');
-    const cropSizePxEl      = document.getElementById('cropSizePx');
-    const fitWidthBtn       = document.getElementById('fitWidthBtn');
-    const fitHeightBtn      = document.getElementById('fitHeightBtn');
+  let BPw    = Math.max(8, Math.min(64, parseInt(bpWInput.value || '32', 10)));
+  let BPh    = Math.max(8, Math.min(64, parseInt(bpHInput.value || '32', 10)));
+  let bpRows = Math.max(1, Math.ceil(mosaicH / BPh));
+  let bpCols = Math.max(1, Math.ceil(mosaicW / BPw));
+  bpRowsInput.value = bpRows;
+  bpColsInput.value = bpCols;
 
-    const toggleSelectModeBtn = document.getElementById('toggleSelectMode');
-    const toggleMoveModeBtn   = document.getElementById('toggleMoveMode');
-    const selectedCountEl     = document.getElementById('selectedCount');
-    const affectOnlyHighlighted = document.getElementById('affectOnlyHighlighted');
-    const paletteSelect       = document.getElementById('paletteSelect');
-    const customColorInput    = document.getElementById('customColor');
-    const addCustomToPalette  = document.getElementById('addCustomToPalette');
-    const applySelectionBtn   = document.getElementById('applySelectionBtn');
-    const clearSelectionBtn   = document.getElementById('clearSelectionBtn');
+  const margin = { left: 28, top: 22, right: 8, bottom: 28 };
 
-    const offsetRowInput      = document.getElementById('offsetRowInput');
-    const offsetColInput      = document.getElementById('offsetColInput');
-    const centerBtn           = document.getElementById('centerBtn');
+  let offsetR = 0, offsetC = 0, userMoved = false;
 
-    const totalTilesEl        = document.getElementById('totalTiles');
+  let legoColors = [
+    { name: "Auto 01", rgb: [10,  8,   20]  },
+    { name: "Auto 02", rgb: [45,  31,  39]  },
+    { name: "Auto 03", rgb: [28,  40,  68]  },
+    { name: "Auto 04", rgb: [76,  56,  63]  },
+    { name: "Auto 05", rgb: [117, 68,  58]  },
+    { name: "Auto 06", rgb: [100, 90,  97]  },
+    { name: "Auto 07", rgb: [55,  110, 150] },
+    { name: "Auto 08", rgb: [140, 103, 98]  },
+    { name: "Auto 09", rgb: [3,   138, 243] },
+    { name: "Auto 10", rgb: [199, 110, 109] },
+    { name: "Auto 11", rgb: [149, 136, 147] },
+    { name: "Auto 12", rgb: [211, 163, 147] },
+    { name: "Auto 13", rgb: [249, 199, 175] },
+    { name: "Auto 14", rgb: [245, 235, 227] }
+  ];
 
-    // Baseplate UI
-    const bpWInput    = document.getElementById('bpWInput');
-    const bpHInput    = document.getElementById('bpHInput');
-    const bpRowsInput = document.getElementById('bpRowsInput');
-    const bpColsInput = document.getElementById('bpColsInput');
-    const bpCapacityEl = document.getElementById('bpCapacity');
-    const bpCountEl    = document.getElementById('bpCount');
-    const bpUnusedEl   = document.getElementById('bpUnused');
-    const bpAspectEl   = document.getElementById('bpAspect');
+  let colorMap      = {};
+  let tileColorGrid = [];
+  let rawColorGrid  = [];
+  let originalGrid  = [];
+  let historyStack  = [];
+  let highlightedKeys = new Set();
+  let selectionMode = false;
+  let moveMode      = false;
+  let selectionDrag = null;
+  let selectedCells = new Set();
+  let dragStart     = null;
+  let imageBase64   = null; // stored when user loads an image file
+  let pendingCropData = null; // crop position saved from cloud load, applied on next image upload
 
-    // ------ State ------
-    let cropper = null;
-    let mosaicW = parseInt(gridWidthInput.value);
-    let mosaicH = parseInt(gridHeightInput.value);
-    let tileScale = parseInt(tileScaleInput.value); // px per tile
+  // Plate focus state
+  let focusedPlate = null; // null = overview, {pr, pc} = focused plate
 
-    // Baseplate dims (default 32×32 per plate)
-    let BPw = Math.max(8, Math.min(64, parseInt(bpWInput.value || '32', 10)));
-    let BPh = Math.max(8, Math.min(64, parseInt(bpHInput.value || '32', 10)));
-    let bpRows = Math.max(1, Math.ceil(mosaicH / BPh));
-    let bpCols = Math.max(1, Math.ceil(mosaicW / BPw));
-    bpRowsInput.value = bpRows;
-    bpColsInput.value = bpCols;
+  // Plate colour toggle
+  let plateBlack = false;
+  const plateColorToggle = document.getElementById('plateColorToggle');
+  plateColorToggle.addEventListener('click', () => {
+    plateBlack = !plateBlack;
+    plateColorToggle.textContent = plateBlack ? '⬛ Black plate' : '⬜ White plate';
+    plateColorToggle.style.background    = plateBlack ? '#1e293b' : '';
+    plateColorToggle.style.color         = plateBlack ? '#f1f5f9' : '';
+    plateColorToggle.style.borderColor   = plateBlack ? '#334155' : '';
+    drawMosaic();
+  });
 
-    const margin = { left: 28, top: 22, right: 8, bottom: 28 }; // for indexes
+  // Border state
+  const borderEnabledInput  = document.getElementById('borderEnabled');
+  const borderWidthInput    = document.getElementById('borderWidth');
+  const borderColorSelect   = document.getElementById('borderColorSelect');
+  let borderEnabled = false;
+  let borderWidth   = 1;
+  let borderColorRgb = null; // set after legoColors initialised
 
-    // Mosaic offset within baseplate capacity (top-left tile index)
-    let offsetR = 0;
-    let offsetC = 0;
-    let userMoved = false;  // if false, we re-center on size/capacity changes
+  // ------ Utils ------
+  const clamp     = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const rgbToKey  = (rgb) => rgb.join(',');
+  const keyToRgb  = (key) => key.split(',').map(Number);
+  const rgbToHex  = (r,g,b) => '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
+  const hexToRgb  = (hex) => { const n = parseInt(hex.slice(1),16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}; };
+  const gcd       = (a,b) => { a=Math.abs(Math.round(a)); b=Math.abs(Math.round(b)); while(b){const t=b;b=a%b;a=t;} return a||1; };
+  const luminance = (r,g,b) => 0.2126*r + 0.7152*g + 0.0722*b;
 
-    let legoColors = [
-      { name: "Yellow", rgb: [255, 255, 0] },
-      { name: "White",  rgb: [255, 255, 255] },
-      { name: "Beige",  rgb: [245, 222, 179] },
-      { name: "GreenYellow", rgb: [173, 255, 47] },
-      { name: "Orange", rgb: [255, 165, 0] },
-      { name: "Gray",   rgb: [128, 128, 128] },
-      { name: "Red",    rgb: [255, 0, 0] },
-      { name: "Silver", rgb: [192, 192, 192] },
-      { name: "Pink",   rgb: [255, 192, 203] },
-      { name: "Lime",   rgb: [0, 255, 0] },
-      { name: "LightBlue", rgb: [0, 255, 255] },
-      { name: "Black",  rgb: [0, 0, 0] },
-      { name: "Blue",   rgb: [0, 0, 255] },
-      { name: "Brown",  rgb: [139, 69, 19] },
-      { name: "Purple", rgb: [128, 0, 128] },
-      { name: "Teal",   rgb: [0, 128, 128] }
-    ];
+  function capDims() { return { capW: bpCols * BPw, capH: bpRows * BPh }; }
 
-    let colorMap = {};      // key -> count
-    let tileColorGrid = []; // [mosaicH][mosaicW] of [r,g,b]
-    let rawColorGrid  = []; // original sampled colors
-    let originalGrid = [];  // snapshot of initial grid
-    let historyStack = [];  // stack of previous grids
+  function updateBpAspectUI() {
+    const { capW, capH } = capDims();
+    const g = gcd(capW, capH);
+    bpAspectEl.textContent = `${Math.round(capW/g)}:${Math.round(capH/g)} (${(capW/capH).toFixed(3)})`;
+  }
 
-    let highlightedKeys = new Set();
-    let selectionMode = false;
-    let moveMode = false;
-    let selectionDrag = null;
-    let selectedCells = new Set();
-
-    // move-drag state
-    let dragStart = null; // {x,y,offsetR,offsetC}
-
-    // ------ Utils ------
-    const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-    const rgbToKey = (rgb) => rgb.join(',');
-    const keyToRgb = (key) => key.split(',').map(Number);
-    const rgbToHex = (r,g,b) => '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
-    const hexToRgb = (hex) => { const n = parseInt(hex.slice(1),16); return {r:(n>>16)&255, g:(n>>8)&255, b:n&255}; };
-    const gcd = (a, b) => { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b){ const t=b; b=a%b; a=t; } return a||1; };
-    const luminance = (r,g,b) => 0.2126*r + 0.7152*g + 0.0722*b;
-
-    function capDims(){ return { capW: bpCols * BPw, capH: bpRows * BPh }; }
-
-    function updateBpAspectUI() {
-      const { capW, capH } = capDims();
-      const g = gcd(capW, capH);
-      const simpW = Math.round(capW / g);
-      const simpH = Math.round(capH / g);
-      bpAspectEl.textContent = `${simpW}:${simpH} (${(capW/capH).toFixed(3)})`;
+  function setCropperAspectFromBaseplates() {
+    if (!cropper) return;
+    const { capW, capH } = capDims();
+    const ratio = lockAspect.checked ? ((capW && capH) ? (capW / capH) : NaN) : NaN;
+    if (isNaN(ratio)) return; // free aspect — setAspectRatio(NaN) is a no-op in CropperJS anyway
+    const savedData = cropper.getData(true);
+    cropper.setAspectRatio(ratio);
+    if (savedData.width > 0 && savedData.height > 0) {
+      cropper.setData(savedData); // restore position after setAspectRatio rebuilds the crop box
     }
+  }
 
-    function setCropperAspectFromBaseplates() {
-      if (!cropper) return;
-      const { capW, capH } = capDims();
-      if (lockAspect.checked) {
-        cropper.setAspectRatio((capW && capH) ? (capW / capH) : NaN);
-      } else {
-        cropper.setAspectRatio(NaN);
+  function centerOffsets() {
+    const { capW, capH } = capDims();
+    offsetR = Math.max(0, Math.floor((capH - mosaicH) / 2));
+    offsetC = Math.max(0, Math.floor((capW - mosaicW) / 2));
+    offsetRowInput.value = offsetR;
+    offsetColInput.value = offsetC;
+  }
+
+  function clampOffsets() {
+    const { capW, capH } = capDims();
+    offsetR = clamp(offsetR, 0, Math.max(0, capH - mosaicH));
+    offsetC = clamp(offsetC, 0, Math.max(0, capW - mosaicW));
+    offsetRowInput.value = offsetR;
+    offsetColInput.value = offsetC;
+  }
+
+  function updateTotalsUI() {
+    totalTilesEl.textContent = (mosaicW * mosaicH).toString();
+    const { capW, capH } = capDims();
+    const capacity = capW * capH;
+    bpCapacityEl.textContent = `${capW}×${capH}=${capacity}`;
+    bpCountEl.textContent    = (bpRows * bpCols).toString();
+    bpUnusedEl.textContent   = Math.max(0, capacity - mosaicW * mosaicH).toString();
+    updateBpAspectUI();
+  }
+
+  function ensureBaseplatesFitMosaic() {
+    const minRows = Math.max(1, Math.ceil(mosaicH / BPh));
+    const minCols = Math.max(1, Math.ceil(mosaicW / BPw));
+    let changed = false;
+    if (bpRows < minRows) { bpRows = minRows; bpRowsInput.value = bpRows; changed = true; }
+    if (bpCols < minCols) { bpCols = minCols; bpColsInput.value = bpCols; changed = true; }
+    if (!userMoved) centerOffsets(); else clampOffsets();
+    updateTotalsUI();
+    setCropperAspectFromBaseplates();
+    buildPlateNav();
+    if (changed && tileColorGrid.length) drawMosaic();
+  }
+
+  // Returns true if mosaic tile (mr, mc) is inside the inner border zone
+  function isBorderTile(mr, mc) {
+    if (!borderEnabled || borderWidth < 1 || !tileColorGrid.length) return false;
+    const bW = Math.min(borderWidth, Math.floor(mosaicW / 2), Math.floor(mosaicH / 2));
+    return mr < bW || mr >= mosaicH - bW || mc < bW || mc >= mosaicW - bW;
+  }
+
+  function borderTileCount() {
+    if (!borderEnabled || borderWidth < 1 || !tileColorGrid.length) return 0;
+    let count = 0;
+    for (let mr = 0; mr < mosaicH; mr++)
+      for (let mc = 0; mc < mosaicW; mc++)
+        if (isBorderTile(mr, mc)) count++;
+    return count;
+  }
+
+  function rebuildColorMapFromGrid() {
+    colorMap = {};
+    for (const row of tileColorGrid)
+      for (const color of row) {
+        const key = rgbToKey(color);
+        colorMap[key] = (colorMap[key] || 0) + 1;
       }
-    }
+  }
 
-    function centerOffsets() {
-      const { capW, capH } = capDims();
-      offsetR = Math.max(0, Math.floor((capH - mosaicH) / 2));
-      offsetC = Math.max(0, Math.floor((capW - mosaicW) / 2));
-      offsetRowInput.value = offsetR;
-      offsetColInput.value = offsetC;
-    }
+  function updateHighlightCount() {
+    document.getElementById('highlightCount').textContent = highlightedKeys.size.toString();
+  }
 
-    function clampOffsets() {
-      const { capW, capH } = capDims();
-      const maxR = Math.max(0, capH - mosaicH);
-      const maxC = Math.max(0, capW - mosaicW);
-      offsetR = clamp(offsetR, 0, maxR);
-      offsetC = clamp(offsetC, 0, maxC);
-      offsetRowInput.value = offsetR;
-      offsetColInput.value = offsetC;
-    }
+  function populatePaletteSelect() {
+    paletteSelect.innerHTML = '';
+    legoColors.forEach((c, i) => {
+      const opt = document.createElement('option');
+      opt.value = `pal:${i}`;
+      opt.textContent = `${c.name} (${rgbToHex(...c.rgb).toUpperCase()})`;
+      paletteSelect.appendChild(opt);
+    });
+    const sep = document.createElement('option');
+    sep.disabled = true; sep.textContent = '──────────';
+    paletteSelect.appendChild(sep);
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom'; customOpt.textContent = 'Custom color…';
+    paletteSelect.appendChild(customOpt);
+    paletteSelect.value = 'pal:0';
+    customColorInput.disabled = true;
+  }
 
-    function updateTotalsUI() {
-      totalTilesEl.textContent = (mosaicW * mosaicH).toString();
-      const { capW, capH } = capDims();
-      const capacity = capW * capH;
-      const unused = Math.max(0, capacity - mosaicW * mosaicH);
-      bpCapacityEl.textContent = `${capW}×${capH} = ${capacity}`;
-      bpCountEl.textContent = (bpRows * bpCols).toString();
-      bpUnusedEl.textContent = unused.toString();
-      updateBpAspectUI();
-    }
+  function getBorderRgb() {
+    return borderColorSelect.value === 'white' ? [255, 255, 255] : [0, 0, 0];
+  }
 
-    function ensureBaseplatesFitMosaic() {
-      // Auto-bump baseplate rows/cols if too small to hold mosaic
-      const minRows = Math.max(1, Math.ceil(mosaicH / BPh));
-      const minCols = Math.max(1, Math.ceil(mosaicW / BPw));
-      let changed = false;
-      if (bpRows < minRows) { bpRows = minRows; bpRowsInput.value = bpRows; changed = true; }
-      if (bpCols < minCols) { bpCols = minCols; bpColsInput.value = bpCols; changed = true; }
-      if (!userMoved) centerOffsets(); else clampOffsets();
-      updateTotalsUI();
-      setCropperAspectFromBaseplates();
-      if (changed && tileColorGrid.length) drawMosaic();
-    }
+  borderColorSelect.addEventListener('change', () => {
+    borderColorRgb = getBorderRgb();
+    if (borderEnabled && tileColorGrid.length) { updateColorCounter(); drawMosaic(); }
+  });
+  borderEnabledInput.addEventListener('change', () => {
+    borderEnabled = borderEnabledInput.checked;
+    if (tileColorGrid.length) { updateColorCounter(); drawMosaic(); }
+  });
+  borderWidthInput.addEventListener('input', () => {
+    borderWidth = Math.max(1, Math.min(16, parseInt(borderWidthInput.value) || 1));
+    if (borderEnabled && tileColorGrid.length) { updateColorCounter(); drawMosaic(); }
+  });
 
-    function rebuildColorMapFromGrid(){
-      colorMap = {};
-      for(const row of tileColorGrid){
-        for(const color of row){
-          const key = rgbToKey(color);
-          colorMap[key] = (colorMap[key]||0) + 1;
-        }
-      }
-    }
+  function updateColorCounter() {
+    colorCounter.innerHTML = '';
+    legoColors.forEach((colorObj, index) => {
+      const key   = rgbToKey(colorObj.rgb);
+      const count = colorMap[key] || 0;
 
-    function updateHighlightCount() {
-      document.getElementById('highlightCount').textContent =
-        `${highlightedKeys.size} color${highlightedKeys.size===1?'':'s'}`;
-    }
+      const box = document.createElement('div');
+      box.className = 'color-box';
+      if (highlightedKeys.has(key)) box.classList.add('active');
 
-    function populatePaletteSelect(){
-      paletteSelect.innerHTML = '';
-      legoColors.forEach((c, i) => {
-        const opt = document.createElement('option');
-        opt.value = `pal:${i}`;
-        opt.textContent = `${c.name} (${rgbToHex(...c.rgb).toUpperCase()})`;
-        paletteSelect.appendChild(opt);
+      const haveCb = document.createElement('input');
+      haveCb.type = 'checkbox';
+      haveCb.className = 'color-have-cb';
+      haveCb.title = 'I have enough pieces';
+      haveCb.checked = !!colorObj.haveEnough;
+      haveCb.addEventListener('change', (e) => { e.stopPropagation(); colorObj.haveEnough = haveCb.checked; });
+
+      const swatch = document.createElement('div');
+      swatch.className = 'color-swatch';
+      swatch.style.backgroundColor = `rgb(${key})`;
+
+      const meta = document.createElement('div');
+      meta.className = 'color-meta';
+      const hx = rgbToHex(...colorObj.rgb).toUpperCase();
+      const bCount = (borderEnabled && borderColorRgb && rgbToKey(borderColorRgb) === key) ? borderTileCount() : 0;
+      const displayCount = count - Math.min(bCount, count); // tiles from actual grid shown as this colour
+      const borderNote = bCount > 0 ? ` <span style="color:#2563eb;font-size:10px">(+${bCount} border)</span>` : '';
+      meta.innerHTML = `<div class="color-name">${colorObj.name}</div><div class="color-hex">${hx} — ${displayCount + bCount} tiles${borderNote}</div>`;
+
+      const controls = document.createElement('div');
+      controls.className = 'right-controls';
+
+      const hiBtn = document.createElement('button');
+      hiBtn.className = 'mini-btn';
+      hiBtn.textContent = 'Hi';
+      hiBtn.title = 'Highlight';
+      hiBtn.setAttribute('aria-pressed', highlightedKeys.has(key) ? 'true' : 'false');
+      hiBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (highlightedKeys.has(key)) { highlightedKeys.delete(key); hiBtn.setAttribute('aria-pressed','false'); box.classList.remove('active'); }
+        else { highlightedKeys.add(key); hiBtn.setAttribute('aria-pressed','true'); box.classList.add('active'); }
+        updateHighlightCount();
+        drawMosaic();
       });
-      const sep = document.createElement('option');
-      sep.disabled = true; sep.textContent = '──────────';
-      paletteSelect.appendChild(sep);
-      const customOpt = document.createElement('option');
-      customOpt.value = 'custom';
-      customOpt.textContent = 'Custom color…';
-      paletteSelect.appendChild(customOpt);
-      paletteSelect.value = 'pal:0';
-      customColorInput.disabled = true;
-    }
 
-    function updateColorCounter(){
-      colorCounter.innerHTML = '';
-      legoColors.forEach((colorObj, index) => {
-        const key = rgbToKey(colorObj.rgb);
-        const count = colorMap[key] || 0;
-
-        const box = document.createElement('div');
-        box.className = 'color-box';
-        if (highlightedKeys.has(key)) box.classList.add('active');
-
-        const swatch = document.createElement('div');
-        swatch.className = 'color-swatch';
-        swatch.style.backgroundColor = `rgb(${key})`;
-
-        const meta = document.createElement('div');
-        meta.className = 'color-meta';
-        const hx = rgbToHex(colorObj.rgb[0], colorObj.rgb[1], colorObj.rgb[2]).toUpperCase();
-        meta.innerHTML = `<div class="color-name">${colorObj.name}</div><div class="color-hex">${hx} — ${count} tiles</div>`;
-
-        const controls = document.createElement('div');
-        controls.className = 'right-controls';
-
-        const hiBtn = document.createElement('button');
-        hiBtn.className = 'mini-btn';
-        hiBtn.textContent = 'Highlight';
-        hiBtn.setAttribute('aria-pressed', highlightedKeys.has(key) ? 'true' : 'false');
-        hiBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (highlightedKeys.has(key)) {
-            highlightedKeys.delete(key);
-            hiBtn.setAttribute('aria-pressed', 'false');
-            box.classList.remove('active');
-          } else {
-            highlightedKeys.add(key);
-            hiBtn.setAttribute('aria-pressed', 'true');
-            box.classList.add('active');
-          }
-          updateHighlightCount();
-          drawMosaic();
-        });
-
-        const colorInput = document.createElement('input');
-        colorInput.type = 'color';
-        colorInput.value = rgbToHex(...colorObj.rgb);
-        colorInput.addEventListener('change', () => {
-          const oldKey = key;
-          const {r,g,b} = hexToRgb(colorInput.value);
-          const newKey = rgbToKey([r,g,b]);
-          if (highlightedKeys.has(oldKey)) {
-            highlightedKeys.delete(oldKey);
-            highlightedKeys.add(newKey);
-          }
-          saveHistory();
-          legoColors[index].rgb = [r,g,b];
-          replaceColor(oldKey, newKey);
-          populatePaletteSelect();
-          updateHighlightCount();
-        });
-
-        controls.appendChild(hiBtn);
-        controls.appendChild(colorInput);
-
-        box.appendChild(swatch);
-        box.appendChild(meta);
-        box.appendChild(controls);
-
-        colorCounter.appendChild(box);
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = rgbToHex(...colorObj.rgb);
+      colorInput.title = 'Edit color';
+      colorInput.addEventListener('change', () => {
+        const oldKey = key;
+        const {r,g,b} = hexToRgb(colorInput.value);
+        const newKey  = rgbToKey([r,g,b]);
+        if (oldKey === newKey) return;
+        if (highlightedKeys.has(oldKey)) { highlightedKeys.delete(oldKey); highlightedKeys.add(newKey); }
+        saveHistory();
+        legoColors[index].rgb = [r,g,b];
+        // Auto-merge: if new color matches another palette entry, remove this one
+        const hasDup = legoColors.some((c, i) => i !== index && rgbToKey(c.rgb) === newKey);
+        if (hasDup) legoColors.splice(index, 1);
+        replaceColor(oldKey, newKey);
+        populatePaletteSelect();
+        updateHighlightCount();
       });
-    }
 
-    function saveHistory(){ historyStack.push(JSON.parse(JSON.stringify(tileColorGrid))); }
-    function restoreGrid(grid){
-      tileColorGrid = JSON.parse(JSON.stringify(grid));
-      rebuildColorMapFromGrid();
-      drawMosaic();
-      updateColorCounter();
-      updateTotalsUI();
-    }
-    function replaceColor(oldKey, newKey){
-      const newRgb = keyToRgb(newKey);
-      for(let y=0; y<tileColorGrid.length; y++){
-        for(let x=0; x<tileColorGrid[y].length; x++){
-          if(rgbToKey(tileColorGrid[y][x]) === oldKey){
-            tileColorGrid[y][x] = newRgb;
-          }
+      const delBtn = document.createElement('button');
+      delBtn.className = 'mini-btn';
+      delBtn.title = legoColors.length > 1 ? 'Remove from palette' : 'Need at least 1 color';
+      delBtn.textContent = '×';
+      delBtn.style.cssText = 'padding:3px 7px;color:#dc2626;font-size:14px;line-height:1;';
+      delBtn.disabled = legoColors.length <= 1;
+      delBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (legoColors.length <= 1) return;
+        saveHistory();
+        if (count > 0) {
+          // Remap tiles to nearest remaining palette color
+          const nearest = legoColors.reduce((best, c, i) => {
+            if (i === index) return best;
+            const d = (colorObj.rgb[0]-c.rgb[0])**2 + (colorObj.rgb[1]-c.rgb[1])**2 + (colorObj.rgb[2]-c.rgb[2])**2;
+            return d < best.d ? {d, key: rgbToKey(c.rgb)} : best;
+          }, {d: Infinity, key: null});
+          if (nearest.key) replaceColor(key, nearest.key);
         }
-      }
-      rebuildColorMapFromGrid();
-      drawMosaic();
+        legoColors.splice(index, 1);
+        populatePaletteSelect();
+        updateColorCounter();
+        scheduleAutoSave();
+      });
+
+      controls.appendChild(hiBtn);
+      controls.appendChild(colorInput);
+      controls.appendChild(delBtn);
+      box.appendChild(haveCb);
+      box.appendChild(swatch);
+      box.appendChild(meta);
+      box.appendChild(controls);
+      colorCounter.appendChild(box);
+    });
+
+    // Add color button
+    const addBtn = document.createElement('button');
+    addBtn.textContent = '+ Add color';
+    addBtn.style.cssText = 'margin-top:6px;width:100%;padding:5px 0;font-size:12px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:8px;color:#64748b;cursor:pointer;';
+    addBtn.addEventListener('click', () => {
+      legoColors.push({ name: `Color ${legoColors.length + 1}`, rgb: [180, 180, 180] });
+      populatePaletteSelect();
       updateColorCounter();
-    }
+    });
+    colorCounter.appendChild(addBtn);
+  }
 
-    // ---- Crop helpers ----
-    function getCropInfo(){
-      if(!cropper) return null;
-      const d = cropper.getData(true);
-      const w = Math.max(0, Math.round(d.width || 0));
-      const h = Math.max(0, Math.round(d.height || 0));
-      if (!w || !h) return null;
-      const r = w / h;
-      const g = gcd(w, h);
-      return { w, h, ratio: r, simpW: Math.round(w/g), simpH: Math.round(h/g) };
-    }
-    function updateCropInfoUI(){
-      const info = getCropInfo();
-      if(!info){
-        ratioSimplifiedEl.textContent = '–';
-        ratioDecimalEl.textContent = '–';
-        cropSizePxEl.textContent = '–';
-        return;
-      }
-      ratioSimplifiedEl.textContent = `${info.simpW}:${info.simpH}`;
-      ratioDecimalEl.textContent = info.ratio.toFixed(3);
-      cropSizePxEl.textContent = `${info.w}×${info.h}px`;
-    }
-    function adjustGridToCrop({ keep = 'width' } = {}){
-      const info = getCropInfo();
-      if(!info) return;
-      if(keep === 'width'){
-        const newH = clamp(Math.round(mosaicW / info.ratio), 8, 256);
-        mosaicH = newH; gridHeightInput.value = newH;
-      } else {
-        const newW = clamp(Math.round(mosaicH * info.ratio), 8, 256);
-        mosaicW = newW; gridWidthInput.value = newW;
-      }
-      ensureBaseplatesFitMosaic();
-      updateTotalsUI();
-      if (lockAspect.checked) setCropperAspectFromBaseplates();
-      if (tileColorGrid.length) drawMosaic();
-    }
+  function saveHistory() { historyStack.push(JSON.parse(JSON.stringify(tileColorGrid))); }
+  function restoreGrid(grid) {
+    tileColorGrid = JSON.parse(JSON.stringify(grid));
+    rebuildColorMapFromGrid();
+    drawMosaic();
+    updateColorCounter();
+    updateTotalsUI();
+    scheduleAutoSave();
+  }
+  function replaceColor(oldKey, newKey) {
+    const newRgb = keyToRgb(newKey);
+    for (let y = 0; y < tileColorGrid.length; y++)
+      for (let x = 0; x < tileColorGrid[y].length; x++)
+        if (rgbToKey(tileColorGrid[y][x]) === oldKey) tileColorGrid[y][x] = newRgb;
+    rebuildColorMapFromGrid();
+    drawMosaic();
+    updateColorCounter();
+    scheduleAutoSave();
+  }
 
-    // ---- Selection helpers (respecting offset & capacity) ----
-    function getCellFromCanvasXY(x, y){
-      const { capW, capH } = capDims();
-      const gridWpx = capW * tileScale;
-      const gridHpx = capH * tileScale;
-      const cellW = gridWpx / capW;
-      const cellH = gridHpx / capH;
+  // ---- Crop helpers ----
+  function getCropInfo() {
+    if (!cropper) return null;
+    const d = cropper.getData(true);
+    const w = Math.max(0, Math.round(d.width  || 0));
+    const h = Math.max(0, Math.round(d.height || 0));
+    if (!w || !h) return null;
+    const g = gcd(w, h);
+    return { w, h, ratio: w/h, simpW: Math.round(w/g), simpH: Math.round(h/g) };
+  }
+  function updateCropInfoUI() {
+    const info = getCropInfo();
+    if (!info) { ratioSimplifiedEl.textContent = '–'; ratioDecimalEl.textContent = '–'; cropSizePxEl.textContent = '–'; return; }
+    ratioSimplifiedEl.textContent = `${info.simpW}:${info.simpH}`;
+    ratioDecimalEl.textContent    = info.ratio.toFixed(3);
+    cropSizePxEl.textContent      = `${info.w}×${info.h}px`;
+  }
+  function adjustGridToCrop({ keep = 'width' } = {}) {
+    const info = getCropInfo();
+    if (!info) return;
+    if (keep === 'width') { const newH = clamp(Math.round(mosaicW / info.ratio), 8, 256); mosaicH = newH; gridHeightInput.value = newH; }
+    else                  { const newW = clamp(Math.round(mosaicH * info.ratio), 8, 256); mosaicW = newW; gridWidthInput.value  = newW; }
+    ensureBaseplatesFitMosaic();
+    updateTotalsUI();
+    if (lockAspect.checked) setCropperAspectFromBaseplates();
+    if (tileColorGrid.length) drawMosaic();
+  }
 
+  // ---- Cell helpers ----
+  function getCellFromCanvasXY(x, y) {
+    if (focusedPlate) {
       const relX = x - margin.left;
       const relY = y - margin.top;
-      if(relX < 0 || relY < 0 || relX >= gridWpx || relY >= gridHpx) return null;
-      const col = Math.floor(relX / cellW);
-      const row = Math.floor(relY / cellH);
-      return { row, col };
+      const pW = BPw, pH = BPh;
+      if (relX < 0 || relY < 0 || relX >= pW * tileScale || relY >= pH * tileScale) return null;
+      const pc_ = Math.floor(relX / tileScale);
+      const pr_ = Math.floor(relY / tileScale);
+      // Return in capacity-space
+      return { row: focusedPlate.pr * pH + pr_, col: focusedPlate.pc * pW + pc_ };
     }
+    const { capW, capH } = capDims();
+    const gridWpx = capW * tileScale;
+    const gridHpx = capH * tileScale;
+    const relX = x - margin.left, relY = y - margin.top;
+    if (relX < 0 || relY < 0 || relX >= gridWpx || relY >= gridHpx) return null;
+    return { row: Math.floor(relY / (gridHpx / capH)), col: Math.floor(relX / (gridWpx / capW)) };
+  }
 
-    function rectToSelectedCells(rect){
-      selectedCells.clear();
-      if (!rect) return;
-      const { capW, capH } = capDims();
-      const gridWpx = capW * tileScale;
-      const gridHpx = capH * tileScale;
-      const cellW = gridWpx / capW;
-      const cellH = gridHpx / capH;
-
-      const x0 = clamp(Math.floor((rect.x0 - margin.left) / cellW), 0, capW);
-      const y0 = clamp(Math.floor((rect.y0 - margin.top ) / cellH), 0, capH);
-      const x1 = clamp(Math.ceil ((rect.x1 - margin.left) / cellW), 0, capW);
-      const y1 = clamp(Math.ceil ((rect.y1 - margin.top ) / cellH), 0, capH);
-
-      for (let r = y0; r < y1; r++) {
-        for (let c = x0; c < x1; c++) {
-          // only select inside the actual mosaic area (with offset)
-          const mr = r - offsetR;
-          const mc = c - offsetC;
-          if (mr>=0 && mr<mosaicH && mc>=0 && mc<mosaicW) {
-            selectedCells.add(`${mr},${mc}`);
-          }
-        }
+  function rectToSelectedCells(rect) {
+    selectedCells.clear();
+    if (!rect) return;
+    const { capW, capH } = capDims();
+    const gridWpx = capW * tileScale, gridHpx = capH * tileScale;
+    const cellW = gridWpx / capW, cellH = gridHpx / capH;
+    const x0 = clamp(Math.floor((rect.x0 - margin.left) / cellW), 0, capW);
+    const y0 = clamp(Math.floor((rect.y0 - margin.top ) / cellH), 0, capH);
+    const x1 = clamp(Math.ceil ((rect.x1 - margin.left) / cellW), 0, capW);
+    const y1 = clamp(Math.ceil ((rect.y1 - margin.top ) / cellH), 0, capH);
+    for (let r = y0; r < y1; r++)
+      for (let c = x0; c < x1; c++) {
+        const mr = r - offsetR, mc = c - offsetC;
+        if (mr >= 0 && mr < mosaicH && mc >= 0 && mc < mosaicW) selectedCells.add(`${mr},${mc}`);
       }
-      selectedCountEl.textContent = `${selectedCells.size} tile${selectedCells.size===1?'':'s'}`;
+    selectedCountEl.textContent = `${selectedCells.size}`;
+  }
+
+  function getTargetColorFromUI() {
+    const val = paletteSelect.value;
+    if (val.startsWith('pal:')) {
+      const idx = parseInt(val.split(':')[1], 10);
+      return { rgb: legoColors[idx].rgb.slice(), name: legoColors[idx].name, fromPalette: true };
     }
+    const {r,g,b} = hexToRgb(customColorInput.value);
+    return { rgb: [r,g,b], name: `Custom ${rgbToHex(r,g,b).toUpperCase()}`, fromPalette: false };
+  }
 
-    function getTargetColorFromUI(){
-      const val = paletteSelect.value;
-      if (val.startsWith('pal:')) {
-        const idx = parseInt(val.split(':')[1],10);
-        return { rgb: legoColors[idx].rgb.slice(), name: legoColors[idx].name, fromPalette: true, paletteIndex: idx };
-      } else {
-        const {r,g,b} = hexToRgb(customColorInput.value);
-        return { rgb: [r,g,b], name: `Custom ${rgbToHex(r,g,b).toUpperCase()}`, fromPalette: false };
+  function applySelectionColor() {
+    if (selectedCells.size === 0) { alert('No tiles selected.'); return; }
+    if (!tileColorGrid.length)    { alert('Create a mosaic first.'); return; }
+    const { rgb, fromPalette } = getTargetColorFromUI();
+    const newKey = rgbToKey(rgb);
+    if (!fromPalette && addCustomToPalette.checked && !legoColors.some(c => rgbToKey(c.rgb) === newKey)) {
+      legoColors.push({ name: `Custom ${legoColors.length+1}`, rgb: rgb.slice() });
+      populatePaletteSelect();
+    }
+    const affectHighlighted = affectOnlyHighlighted.checked && highlightedKeys.size > 0;
+    saveHistory();
+    for (const sc of selectedCells) {
+      const [row, col] = sc.split(',').map(Number);
+      if (affectHighlighted && !highlightedKeys.has(rgbToKey(tileColorGrid[row][col]))) continue;
+      tileColorGrid[row][col] = rgb.slice();
+    }
+    rebuildColorMapFromGrid();
+    drawMosaic();
+    updateColorCounter();
+    scheduleAutoSave();
+  }
+
+  // ====== K-MEANS ======
+  function kmeansPalette(points, K, iters = 12) {
+    if (points.length === 0) return new Array(K).fill([0,0,0]);
+    const centers = [];
+    const rand = () => points[Math.floor(Math.random() * points.length)];
+    centers.push(rand());
+    while (centers.length < K) {
+      const d2 = points.map(p => {
+        let best = Infinity;
+        for (const c of centers) { const dx=p[0]-c[0],dy=p[1]-c[1],dz=p[2]-c[2]; const d=dx*dx+dy*dy+dz*dz; if(d<best) best=d; }
+        return best;
+      });
+      const sum = d2.reduce((a,b)=>a+b,0) || 1;
+      let r = Math.random()*sum, idx=0;
+      while (idx < d2.length-1 && (r-=d2[idx])>0) idx++;
+      centers.push(points[idx]);
+    }
+    for (let it=0; it<iters; it++) {
+      const acc = new Array(K).fill(0).map(()=>({r:0,g:0,b:0,n:0}));
+      for (const p of points) {
+        let bestI=0, best=Infinity;
+        for (let i=0;i<K;i++){const c=centers[i];const dx=p[0]-c[0],dy=p[1]-c[1],dz=p[2]-c[2];const d=dx*dx+dy*dy+dz*dz;if(d<best){best=d;bestI=i;}}
+        acc[bestI].r+=p[0]; acc[bestI].g+=p[1]; acc[bestI].b+=p[2]; acc[bestI].n++;
+      }
+      for (let i=0;i<K;i++) {
+        if (acc[i].n>0) centers[i]=[Math.round(acc[i].r/acc[i].n),Math.round(acc[i].g/acc[i].n),Math.round(acc[i].b/acc[i].n)];
+        else centers[i]=rand();
       }
     }
+    const out=[], TH=36;
+    for (const c of centers)
+      if (!out.some(o=>{const dx=o[0]-c[0],dy=o[1]-c[1],dz=o[2]-c[2];return dx*dx+dy*dy+dz*dz<TH;})) out.push(c);
+    while (out.length<K) out.push(points[Math.floor(Math.random()*points.length)]);
+    return out.slice(0,K);
+  }
 
-    function applySelectionColor(){
-      if (selectedCells.size === 0) { alert('No tiles selected.'); return; }
-      if (!tileColorGrid.length) { alert('Create a mosaic first.'); return; }
-
-      const { rgb, fromPalette } = getTargetColorFromUI();
-      const newKey = rgbToKey(rgb);
-
-      if (!fromPalette && addCustomToPalette.checked) {
-        if (!legoColors.some(c => rgbToKey(c.rgb) === newKey)) {
-          legoColors.push({ name: `Custom ${legoColors.length+1}`, rgb: rgb.slice() });
-          populatePaletteSelect();
-        }
-      }
-
-      const affectHighlighted = affectOnlyHighlighted.checked && highlightedKeys.size > 0;
-      saveHistory();
-
-      for (const sc of selectedCells) {
-        const [row, col] = sc.split(',').map(Number);
-        const curKey = rgbToKey(tileColorGrid[row][col]);
-        if (affectHighlighted && !highlightedKeys.has(curKey)) continue;
-        tileColorGrid[row][col] = rgb.slice();
-      }
-
-      rebuildColorMapFromGrid();
-      drawMosaic();
-      updateColorCounter();
-    }
-
-    // ====== AUTO PALETTE (prompt for K) ======
-    function kmeansPalette(points, K, iters = 12) {
-      if (points.length === 0) return new Array(K).fill([0, 0, 0]);
-
-      // K-means++ init
-      const centers = [];
-      const rand = () => points[Math.floor(Math.random() * points.length)];
-      centers.push(rand());
-      while (centers.length < K) {
-        const d2 = points.map(p => {
-          let best = Infinity;
-          for (const c of centers) {
-            const dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2];
-            const dist = dx*dx + dy*dy + dz*dz;
-            if (dist < best) best = dist;
-          }
-          return best;
+  // ====== PLATE NAVIGATOR ======
+  function buildPlateNav() {
+    const grid = document.getElementById('plate-grid');
+    grid.style.gridTemplateColumns = `repeat(${bpCols}, 26px)`;
+    grid.innerHTML = '';
+    for (let pr = 0; pr < bpRows; pr++) {
+      for (let pc = 0; pc < bpCols; pc++) {
+        const cell = document.createElement('div');
+        cell.className = 'plate-cell';
+        if (focusedPlate && focusedPlate.pr === pr && focusedPlate.pc === pc) cell.classList.add('focused');
+        cell.title = `Plate R${pr+1} C${pc+1}`;
+        cell.textContent = `${pr+1},${pc+1}`;
+        cell.addEventListener('click', () => {
+          focusedPlate = (focusedPlate && focusedPlate.pr === pr && focusedPlate.pc === pc) ? null : {pr, pc};
+          buildPlateNav();
+          updateFocusUI();
+          if (tileColorGrid.length) drawMosaic();
         });
-        const sum = d2.reduce((a, b) => a + b, 0) || 1;
-        let r = Math.random() * sum;
-        let idx = 0;
-        while (idx < d2.length - 1 && (r -= d2[idx]) > 0) idx++;
-        centers.push(points[idx]);
+        grid.appendChild(cell);
       }
-
-      // Lloyd iterations
-      for (let it = 0; it < iters; it++) {
-        const acc = new Array(K).fill(0).map(() => ({ r:0, g:0, b:0, n:0 }));
-        for (const p of points) {
-          let bestI = 0, best = Infinity;
-          for (let i = 0; i < K; i++) {
-            const c = centers[i];
-            const dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2];
-            const d = dx*dx + dy*dy + dz*dz;
-            if (d < best) { best = d; bestI = i; }
-          }
-          acc[bestI].r += p[0]; acc[bestI].g += p[1]; acc[bestI].b += p[2]; acc[bestI].n++;
-        }
-        for (let i = 0; i < K; i++) {
-          if (acc[i].n > 0) {
-            centers[i] = [
-              Math.round(acc[i].r / acc[i].n),
-              Math.round(acc[i].g / acc[i].n),
-              Math.round(acc[i].b / acc[i].n),
-            ];
-          } else {
-            centers[i] = rand(); // re-seed empty cluster
-          }
-        }
-      }
-
-      // Merge near-duplicates; pad if needed
-      const out = [];
-      const TH = 36; // 6^2 threshold in RGB distance
-      for (const c of centers) {
-        if (!out.some(o => {
-          const dx = o[0] - c[0], dy = o[1] - c[1], dz = o[2] - c[2];
-          return (dx*dx + dy*dy + dz*dz) < TH;
-        })) out.push(c);
-      }
-      while (out.length < K) out.push(points[Math.floor(Math.random() * points.length)]);
-      return out.slice(0, K);
     }
+  }
 
-    // ------ Events ------
-    document.getElementById('fitWidthBtn').addEventListener('click', () => adjustGridToCrop({ keep: 'width'  }));
-    document.getElementById('fitHeightBtn').addEventListener('click', () => adjustGridToCrop({ keep: 'height' }));
-    clearHighlightsBtn.addEventListener('click', () => { highlightedKeys.clear(); updateHighlightCount(); updateColorCounter(); drawMosaic(); });
-
-    function onGridSizeChange() {
-      mosaicW = clamp(parseInt(gridWidthInput.value)||96, 8, 256);
-      mosaicH = clamp(parseInt(gridHeightInput.value)||96, 8, 256);
-      ensureBaseplatesFitMosaic();
-      updateTotalsUI();
-      if (lockAspect.checked) setCropperAspectFromBaseplates();
-      if (tileColorGrid.length) drawMosaic();
+  function updateFocusUI() {
+    if (focusedPlate) {
+      zoomBackBtn.style.display   = 'inline-block';
+      focusedPlateLabel.style.display = 'inline';
+      focusedPlateLabel.textContent = `Plate Row ${focusedPlate.pr+1}, Col ${focusedPlate.pc+1}`;
+      plateNavHint.style.display  = 'none';
+    } else {
+      zoomBackBtn.style.display   = 'none';
+      focusedPlateLabel.style.display = 'none';
+      plateNavHint.style.display  = 'inline';
     }
-    gridWidthInput.addEventListener('input', onGridSizeChange);
-    gridHeightInput.addEventListener('input', onGridSizeChange);
+  }
 
-    tileScaleInput.addEventListener('input', () => {
-      tileScale = clamp(parseInt(tileScaleInput.value)||10, 4, 24);
-      tileScaleOut.textContent = tileScale;
-      if (tileColorGrid.length) drawMosaic();
-    });
+  zoomBackBtn.addEventListener('click', () => {
+    focusedPlate = null;
+    buildPlateNav();
+    updateFocusUI();
+    if (tileColorGrid.length) drawMosaic();
+  });
 
-    function onBaseplateInputsChange() {
-      BPw   = Math.max(8, Math.min(64, parseInt(bpWInput.value||'32',10)));
-      BPh   = Math.max(8, Math.min(64, parseInt(bpHInput.value||'32',10)));
-      bpRows = Math.max(1, Math.min(50, parseInt(bpRowsInput.value||'1',10)));
-      bpCols = Math.max(1, Math.min(50, parseInt(bpColsInput.value||'1',10)));
-      ensureBaseplatesFitMosaic();
-      updateTotalsUI();
-      setCropperAspectFromBaseplates();
-      if (tileColorGrid.length) drawMosaic();
+  // ====== SAVE / LOAD ======
+  function showToast(msg, color = '#16a34a') {
+    const t = document.getElementById('save-toast');
+    t.textContent = msg;
+    t.style.background = color;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function buildStateObject() {
+    return {
+      version: 2,
+      mosaicW, mosaicH, tileScale,
+      BPw, BPh, bpRows, bpCols,
+      offsetR, offsetC, userMoved,
+      lockAspect: lockAspect.checked,
+      plateBlack,
+      borderEnabled, borderWidth,
+      borderColorValue: borderColorSelect.value,
+      legoColors:    JSON.parse(JSON.stringify(legoColors)),
+      tileColorGrid: JSON.parse(JSON.stringify(tileColorGrid)),
+      rawColorGrid:  JSON.parse(JSON.stringify(rawColorGrid)),
+      originalGrid:  JSON.parse(JSON.stringify(originalGrid)),
+      highlightedKeys: [...highlightedKeys],
+      imageBase64: imageBase64 || null,
+      cropData: cropper ? cropper.getData(true) : null,
+    };
+  }
+
+  function applyState(s) {
+    mosaicW = s.mosaicW; mosaicH = s.mosaicH; tileScale = s.tileScale;
+    BPw = s.BPw; BPh = s.BPh; bpRows = s.bpRows; bpCols = s.bpCols;
+    offsetR = s.offsetR; offsetC = s.offsetC; userMoved = s.userMoved;
+    legoColors      = s.legoColors;
+    tileColorGrid   = s.tileColorGrid;
+    rawColorGrid    = s.rawColorGrid;
+    originalGrid    = s.originalGrid;
+    highlightedKeys = new Set(s.highlightedKeys);
+
+    gridWidthInput.value     = mosaicW;
+    gridHeightInput.value    = mosaicH;
+    tileScaleInput.value     = tileScale;
+    tileScaleOut.textContent = tileScale;
+    bpWInput.value    = BPw;
+    bpHInput.value    = BPh;
+    bpRowsInput.value = bpRows;
+    bpColsInput.value = bpCols;
+    offsetRowInput.value = offsetR;
+    offsetColInput.value = offsetC;
+    lockAspect.checked = s.lockAspect || false;
+
+    if (s.plateBlack !== undefined) {
+      plateBlack = s.plateBlack;
+      plateColorToggle.textContent       = plateBlack ? '⬛ Black plate' : '⬜ White plate';
+      plateColorToggle.style.background  = plateBlack ? '#1e293b' : '';
+      plateColorToggle.style.color       = plateBlack ? '#f1f5f9' : '';
+      plateColorToggle.style.borderColor = plateBlack ? '#334155' : '';
     }
-    bpWInput.addEventListener('input', onBaseplateInputsChange);
-    bpHInput.addEventListener('input', onBaseplateInputsChange);
-    bpRowsInput.addEventListener('input', onBaseplateInputsChange);
-    bpColsInput.addEventListener('input', onBaseplateInputsChange);
+    if (s.borderEnabled !== undefined) { borderEnabled = s.borderEnabled; borderEnabledInput.checked = borderEnabled; }
+    if (s.borderWidth   !== undefined) { borderWidth   = s.borderWidth;   borderWidthInput.value     = borderWidth; }
 
-    // Offset inputs
-    function onOffsetChange() {
-      userMoved = true;
-      offsetR = parseInt(offsetRowInput.value||'0',10) || 0;
-      offsetC = parseInt(offsetColInput.value||'0',10) || 0;
-      clampOffsets();
-      if (tileColorGrid.length) drawMosaic();
-    }
-    offsetRowInput.addEventListener('input', onOffsetChange);
-    offsetColInput.addEventListener('input', onOffsetChange);
+    rebuildColorMapFromGrid();
+    populatePaletteSelect();
+    if (s.borderColorValue) { borderColorSelect.value = s.borderColorValue; borderColorRgb = getBorderRgb(); }
+    updateColorCounter();
+    updateTotalsUI();
+    updateHighlightCount();
+    buildPlateNav();
 
-    centerBtn.addEventListener('click', () => {
-      userMoved = false;
-      centerOffsets();
-      if (tileColorGrid.length) drawMosaic();
-    });
-
-    // Mouse over / selection / move + tooltip
-    mosaicCanvas.addEventListener('mousemove', (e) => {
-      const rect = mosaicCanvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      if (moveMode && dragStart) {
-        const { capW, capH } = capDims();
-        const cellW = (capW * tileScale) / capW; // = tileScale
-        const cellH = (capH * tileScale) / capH; // = tileScale
-        const dx = x - dragStart.x;
-        const dy = y - dragStart.y;
-        const dC = Math.round(dx / cellW);
-        const dR = Math.round(dy / cellH);
-        offsetC = dragStart.offsetC + dC;
-        offsetR = dragStart.offsetR + dR;
-        userMoved = true;
-        clampOffsets();
-        drawMosaic();
-        return;
-      }
-
-      if (selectionMode && selectionDrag) {
-        selectionDrag.endX = x;
-        selectionDrag.endY = y;
-        const x0 = Math.min(selectionDrag.startX, selectionDrag.endX);
-        const y0 = Math.min(selectionDrag.startY, selectionDrag.endY);
-        const x1 = Math.max(selectionDrag.startX, selectionDrag.endX);
-        const y1 = Math.max(selectionDrag.startY, selectionDrag.endY);
-        rectToSelectedCells({ x0, y0, x1, y1 });
-        drawMosaic();
-      } else {
-        const cell = getCellFromCanvasXY(x, y);
-        let tip = '';
-        if (cell) {
-          const mr = cell.row - offsetR;
-          const mc = cell.col - offsetC;
-          if (mr>=0 && mr<mosaicH && mc>=0 && mc<mosaicW) {
-            tip = `Row ${mr+1}, Col ${mc+1}`;
-          }
-        }
-        if (tip) {
-          tooltip.style.display = 'block';
-          tooltip.textContent = tip;
-          tooltip.style.left = `${rect.left + window.scrollX + x}px`;
-          tooltip.style.top  = `${rect.top  + window.scrollY + y}px`;
-          statusEl.textContent = `Hovering: ${tip}`;
-        } else {
-          tooltip.style.display = 'none';
-          statusEl.textContent = 'Hover or click a tile to see its (row, column).';
-        }
-      }
-    });
-
-    mosaicCanvas.addEventListener('mouseleave', () => {
-      tooltip.style.display = 'none';
-      if (!selectionMode) statusEl.textContent = 'Hover or click a tile to see its (row, column).';
-    });
-
-    mosaicCanvas.addEventListener('click', (e) => {
-      if (selectionMode || moveMode) return;
-      const rect = mosaicCanvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const cell = getCellFromCanvasXY(x, y);
-      if (cell) {
-        const mr = cell.row - offsetR;
-        const mc = cell.col - offsetC;
-        statusEl.textContent = (mr>=0 && mr<mosaicH && mc>=0 && mc<mosaicW)
-          ? `Pinned: Row ${mr + 1}, Column ${mc + 1}`
-          : 'Hover or click a tile to see its (row, column).';
-      }
-    });
-
-    mosaicCanvas.addEventListener('mousedown', (e) => {
-      const rect = mosaicCanvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      if (moveMode) {
-        dragStart = { x, y, offsetR, offsetC };
-        return;
-      }
-
-      if (!selectionMode) return;
-      selectionDrag = { startX: x, startY: y, endX: x, endY: y };
-      selectedCells.clear();
-      selectedCountEl.textContent = '0 tiles';
-      drawMosaic();
-    });
-
-    window.addEventListener('mouseup', () => {
-      if (dragStart) { dragStart = null; }
-      if (!selectionMode || !selectionDrag) return;
-      selectionDrag = null;
-      drawMosaic();
-    });
-
-    toggleSelectModeBtn.addEventListener('click', () => {
-      selectionMode = !selectionMode;
-      if (selectionMode && moveMode) {
-        moveMode = false;
-        toggleMoveModeBtn.setAttribute('aria-pressed', 'false');
-      }
-      toggleSelectModeBtn.setAttribute('aria-pressed', selectionMode ? 'true' : 'false');
-      statusEl.textContent = selectionMode
-        ? 'Selection mode: drag on the mosaic to select tiles.'
-        : 'Selection mode off.';
-      tooltip.style.display = selectionMode ? 'none' : tooltip.style.display;
-    });
-
-    toggleMoveModeBtn.addEventListener('click', () => {
-      moveMode = !moveMode;
-      if (moveMode && selectionMode) {
-        selectionMode = false;
-        toggleSelectModeBtn.setAttribute('aria-pressed', 'false');
-      }
-      toggleMoveModeBtn.setAttribute('aria-pressed', moveMode ? 'true' : 'false');
-      statusEl.textContent = moveMode
-        ? 'Move mode: drag the mosaic within the baseplate.'
-        : 'Move mode off.';
-      tooltip.style.display = moveMode ? 'none' : tooltip.style.display;
-    });
-
-    clearSelectionBtn.addEventListener('click', () => {
-      selectedCells.clear();
-      selectedCountEl.textContent = '0 tiles';
-      selectionDrag = null;
-      drawMosaic();
-    });
-
-    paletteSelect.addEventListener('change', () => {
-      const isCustom = paletteSelect.value === 'custom';
-      customColorInput.disabled = !isCustom;
-    });
-
-    applySelectionBtn.addEventListener('click', applySelectionColor);
-
-    undoButton.addEventListener('click', () => {
-      if(historyStack.length > 0) restoreGrid(historyStack.pop());
-    });
-
-    resetButton.addEventListener('click', () => {
-      if(originalGrid.length > 0){
-        historyStack = [];
-        restoreGrid(originalGrid);
-      }
-    });
-
-    downloadPNG.addEventListener('click', () => {
-      const a = document.createElement('a');
-      a.download = 'lego_mosaic.png';
-      a.href = mosaicCanvas.toDataURL('image/png');
-      a.click();
-    });
-
-    imageInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if(!file){ createButton.disabled = true; return; }
-      const url = URL.createObjectURL(file);
-      image.src = url;
+    // Restore image + cropper if image data is present
+    if (s.imageBase64) {
+      imageBase64 = s.imageBase64;
+      image.src = imageBase64;
       createButton.disabled = false;
-      if(cropper) cropper.destroy();
       image.onload = () => {
-        const { capW, capH } = capDims();
-        cropper = new Cropper(image, {
-          aspectRatio: lockAspect.checked ? (capW / capH) : NaN, // lock to baseplate canvas aspect if enabled
-          viewMode: 1,
-          dragMode: 'move',
-          autoCropArea: 1,
-          crop(){ updateCropInfoUI(); }
-        });
-        updateCropInfoUI();
+        initCropper(s.cropData || null);
+        drawMosaic();
       };
-    });
-
-    // keep cropper aspect synced with checkbox and baseplate settings
-    lockAspect.addEventListener('change', () => {
-      setCropperAspectFromBaseplates();
-      updateCropInfoUI();
-    });
-
-    createButton.addEventListener('click', () => {
-      if(!cropper) return;
-
-      // Sample colors at exact grid resolution (rectangular)
-      const croppedCanvas = cropper.getCroppedCanvas({ width: mosaicW, height: mosaicH });
-
-      const temp = document.createElement('canvas');
-      temp.width = mosaicW; temp.height = mosaicH;
-      const tctx = temp.getContext('2d');
-      tctx.drawImage(croppedCanvas, 0, 0, mosaicW, mosaicH);
-      const { data } = tctx.getImageData(0, 0, mosaicW, mosaicH);
-
-      colorMap = {}; tileColorGrid = []; rawColorGrid = [];
-      for(let y=0; y<mosaicH; y++){
-        const rowQ = [];
-        const rowR = [];
-        for(let x=0; x<mosaicW; x++){
-          const i = (y*mosaicW + x)*4;
-          const r = data[i], g = data[i+1], b = data[i+2];
-          rowR.push([r,g,b]);
-          // Nearest palette color
-          let best = legoColors[0].rgb, min = Infinity;
-          for(const {rgb} of legoColors){
-            const d = (r-rgb[0])**2 + (g-rgb[1])**2 + (b-rgb[2])**2;
-            if(d < min){ min = d; best = rgb; }
-          }
-          rowQ.push(best);
-          const key = rgbToKey(best);
-          colorMap[key] = (colorMap[key]||0)+1;
-        }
-        tileColorGrid.push(rowQ);
-        rawColorGrid.push(rowR);
-      }
-      originalGrid = JSON.parse(JSON.stringify(tileColorGrid));
-      selectedCells.clear();
-      selectedCountEl.textContent = '0 tiles';
-
-      ensureBaseplatesFitMosaic();
-      if (!userMoved) centerOffsets(); else clampOffsets();
+    } else {
+      if (s.cropData) pendingCropData = s.cropData; // restore on next image upload
       drawMosaic();
-      updateColorCounter();
-      populatePaletteSelect();
-      updateTotalsUI();
-    });
+    }
+  }
 
-    autoPaletteBtn.addEventListener('click', async () => {
-      let input = prompt('How many colors do you want in the auto palette? (2–64)', '16');
-      if (input === null) return; // canceled
-      input = parseInt(input, 10);
-      if (Number.isNaN(input)) { alert('Please enter a valid number.'); return; }
-      const K = clamp(input, 2, 64);
+  // ---- Save to JSON file ----
+  function saveState() {
+    if (!tileColorGrid.length) { showToast('Nothing to save yet!', '#dc2626'); return; }
+    const state = buildStateObject();
+    const json  = JSON.stringify(state);
+    // Also keep sessionStorage as auto-backup
+    try { sessionStorage.setItem('legoMosaicState', json); } catch(e) {}
+    // Download JSON file
+    const blob = new Blob([json], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `mosaic_save_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('✓ Saved to file!');
+    saveBadge.textContent = `Saved ${new Date().toLocaleTimeString()}`;
+  }
 
-      if (!rawColorGrid.length) {
-        if (!cropper) return alert('Load an image and create a mosaic (or at least set a crop) first.');
-        const croppedCanvas = cropper.getCroppedCanvas({ width: mosaicW, height: mosaicH });
-        const t = document.createElement('canvas');
-        t.width = mosaicW; t.height = mosaicH;
-        const tctx = t.getContext('2d');
-        tctx.drawImage(croppedCanvas, 0, 0, mosaicW, mosaicH);
-        const { data } = tctx.getImageData(0, 0, mosaicW, mosaicH);
-        rawColorGrid = [];
-        for (let y=0; y<mosaicH; y++) {
-          const row = [];
-          for (let x=0; x<mosaicW; x++) {
-            const i = (y*mosaicW + x)*4;
-            row.push([data[i], data[i+1], data[i+2]]);
-          }
-          row.push();
-          rawColorGrid.push(row);
-        }
+  // ---- Load from JSON file ----
+  document.getElementById('loadFileInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const s = JSON.parse(evt.target.result);
+        applyState(s);
+        saveBadge.textContent = `Loaded: ${file.name}`;
+        showToast('✓ Mosaic loaded!');
+      } catch(err) {
+        showToast('Failed to load file', '#dc2626');
+        console.error(err);
       }
+    };
+    reader.readAsText(file);
+    e.target.value = ''; // allow re-loading same file
+  });
 
-      // Subsample to keep k-means quick
-      const samples = [];
-      const total = mosaicW * mosaicH;
-      const step = Math.max(1, Math.floor(total / 10000));
-      for (let y=0; y<mosaicH; y+=step) {
-        for (let x=0; x<mosaicW; x+=step) {
-          samples.push(rawColorGrid[y][x]);
-        }
+  // ---- Auto-restore from sessionStorage on page load ----
+  function loadState() {
+    const raw = sessionStorage.getItem('legoMosaicState');
+    if (!raw) return;
+    try {
+      applyState(JSON.parse(raw));
+      saveBadge.textContent = 'Auto-restored';
+    } catch(e) { console.error('Failed to auto-restore', e); }
+  }
+
+  saveBtn.addEventListener('click', saveState);
+
+  // ====== CLOUD SYNC ======
+  let sessionId = localStorage.getItem('legoSessionId') || null;
+  let autoSaveTimer = null;
+  const syncStatus   = document.getElementById('sync-status');
+  const sessionChip  = document.getElementById('session-chip');
+  const sessionIdEl  = document.getElementById('session-id-display');
+  const loadCodeInput = document.getElementById('loadCodeInput');
+
+  function updateSessionUI() {
+    if (sessionId) {
+      sessionChip.style.display = 'flex';
+      sessionIdEl.textContent   = sessionId;
+    }
+  }
+
+  function copySessionId() {
+    if (!sessionId) return;
+    navigator.clipboard.writeText(sessionId).then(() => showToast('Code copied!'));
+  }
+
+  // Build a cloud-safe state (no large image blob — grid data is what matters across devices)
+  function buildCloudState() {
+    const s = buildStateObject();
+    delete s.imageBase64; // strip image — too large; user re-uploads on other devices
+    return s;
+  }
+
+  async function cloudSave() {
+    if (!tileColorGrid.length) { showToast('Nothing to save yet!', '#dc2626'); return; }
+    syncStatus.textContent = 'Saving…';
+    try {
+      const res = await fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: sessionId, state: buildCloudState() }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const { id } = await res.json();
+      sessionId = id;
+      localStorage.setItem('legoSessionId', sessionId);
+      updateSessionUI();
+      syncStatus.textContent = `Saved at ${new Date().toLocaleTimeString()}`;
+      showToast('☁️ Cloud saved!');
+      saveBadge.textContent = `Cloud saved ${new Date().toLocaleTimeString()}`;
+    } catch(e) {
+      syncStatus.textContent = 'Save failed';
+      showToast('Cloud save failed', '#dc2626');
+      console.error(e);
+    }
+  }
+
+  async function cloudLoad(id) {
+    if (!id) { showToast('Enter a session code first', '#dc2626'); return; }
+    id = id.toUpperCase().trim();
+    syncStatus.textContent = 'Loading…';
+    try {
+      const res = await fetch(`/api/load?id=${encodeURIComponent(id)}`);
+      if (res.status === 404) throw new Error('Session not found — check the code');
+      if (!res.ok) throw new Error(await res.text());
+      const state = await res.json();
+      applyState(state);
+      sessionId = id;
+      localStorage.setItem('legoSessionId', sessionId);
+      updateSessionUI();
+      syncStatus.textContent = `Loaded at ${new Date().toLocaleTimeString()}`;
+      showToast('☁️ Mosaic loaded!');
+      saveBadge.textContent = `Loaded: ${id}`;
+    } catch(e) {
+      syncStatus.textContent = e.message;
+      showToast(e.message, '#dc2626');
+      console.error(e);
+    }
+  }
+
+  // Auto-save to cloud 4 seconds after any tile change
+  function scheduleAutoSave() {
+    if (!sessionId) return; // only auto-save if user has a session
+    clearTimeout(autoSaveTimer);
+    syncStatus.textContent = 'Unsaved changes…';
+    autoSaveTimer = setTimeout(async () => {
+      if (!tileColorGrid.length) return;
+      await cloudSave();
+    }, 4000);
+  }
+
+  document.getElementById('cloudSaveBtn').addEventListener('click', cloudSave);
+  document.getElementById('cloudLoadBtn').addEventListener('click', () => cloudLoad(loadCodeInput.value));
+  loadCodeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') cloudLoad(loadCodeInput.value); });
+
+  // Auto-load from cloud on page open if we have a stored session ID
+  async function autoCloudLoad() {
+    if (!sessionId) { loadState(); return; } // fall back to sessionStorage
+    syncStatus.textContent = 'Syncing…';
+    try {
+      const res = await fetch(`/api/load?id=${encodeURIComponent(sessionId)}`);
+      if (!res.ok) { loadState(); syncStatus.textContent = ''; return; } // fall back
+      const state = await res.json();
+      applyState(state);
+      updateSessionUI();
+      syncStatus.textContent = `Synced at ${new Date().toLocaleTimeString()}`;
+      saveBadge.textContent  = 'Auto-synced';
+    } catch(e) {
+      loadState(); // fall back to sessionStorage if offline
+      syncStatus.textContent = 'Offline — local restore';
+    }
+  }
+
+  // ====== DRAW ======
+  // Draws the inner border overlay on top of the mosaic dots (overview mode)
+  function drawInnerBorderOverview(cellW, cellH, radius) {
+    if (!borderEnabled || !borderColorRgb || !tileColorGrid.length || borderWidth < 1) return;
+    const [br, bg, bb] = borderColorRgb;
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = `rgb(${br},${bg},${bb})`;
+    for (let mr = 0; mr < mosaicH; mr++) {
+      for (let mc = 0; mc < mosaicW; mc++) {
+        if (!isBorderTile(mr, mc)) continue;
+        const px = margin.left + (mc + offsetC) * cellW + cellW / 2;
+        const py = margin.top  + (mr + offsetR) * cellH + cellH / 2;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, 2 * Math.PI);
+        ctx.fill();
       }
+    }
+  }
 
-      const palette = kmeansPalette(samples, K);
-      palette.sort((a,b) => luminance(a[0],a[1],a[2]) - luminance(b[0],b[1],b[2]));
-
-      legoColors = palette.map((rgb, i) => ({ name: `Auto ${String(i+1).padStart(2,'0')}`, rgb }));
-      populatePaletteSelect();
-
-      // remap mosaic to the new palette
-      saveHistory();
-      highlightedKeys.clear();
-      updateHighlightCount();
-
-      colorMap = {}; tileColorGrid = [];
-      for (let y=0; y<mosaicH; y++) {
-        const rowQ = [];
-        for (let x=0; x<mosaicW; x++) {
-          const [r,g,b] = rawColorGrid[y][x];
-          let best = legoColors[0].rgb, min = Infinity;
-          for (const {rgb} of legoColors) {
-            const d = (r-rgb[0])**2 + (g-rgb[1])**2 + (b-rgb[2])**2;
-            if (d < min) { min = d; best = rgb; }
-          }
-          rowQ.push(best);
-          const key = rgbToKey(best);
-          colorMap[key] = (colorMap[key]||0) + 1;
-        }
-        tileColorGrid.push(rowQ);
+  // Draws the inner border overlay for a focused plate
+  function drawInnerBorderFocused(pr, pc) {
+    if (!borderEnabled || !borderColorRgb || !tileColorGrid.length || borderWidth < 1) return;
+    const [br, bg, bb] = borderColorRgb;
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = `rgb(${br},${bg},${bb})`;
+    const radius = tileScale / 2 * 0.88;
+    for (let r = 0; r < BPh; r++) {
+      for (let c = 0; c < BPw; c++) {
+        const mr = pr * BPh + r - offsetR;
+        const mc = pc * BPw + c - offsetC;
+        if (mr < 0 || mr >= mosaicH || mc < 0 || mc >= mosaicW) continue;
+        if (!isBorderTile(mr, mc)) continue;
+        const px = margin.left + c * tileScale + tileScale / 2;
+        const py = margin.top  + r * tileScale + tileScale / 2;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, 2 * Math.PI);
+        ctx.fill();
       }
-      drawMosaic();
-      updateColorCounter();
-    });
+    }
+  }
 
-    function drawMosaic(){
-      const { capW, capH } = capDims();
-      const gridWpx = capW * tileScale;
-      const gridHpx = capH * tileScale;
-      const canvasW = gridWpx + margin.left + margin.right;
-      const canvasH = gridHpx + margin.top  + margin.bottom;
-      mosaicCanvas.width  = canvasW;
-      mosaicCanvas.height = canvasH;
+  function drawMosaic() {
+    if (!tileColorGrid.length) return;
+    focusedPlate ? drawFocusedPlate() : drawOverview();
+  }
 
-      const cellW = gridWpx / capW;
-      const cellH = gridHpx / capH;
-      const radius = Math.min(cellW, cellH) / 2;
+  function drawOverview() {
+    const { capW, capH } = capDims();
+    const gridWpx = capW * tileScale;
+    const gridHpx = capH * tileScale;
+    const canvasW = gridWpx + margin.left + margin.right;
+    const canvasH = gridHpx + margin.top  + margin.bottom;
+    mosaicCanvas.width  = canvasW;
+    mosaicCanvas.height = canvasH;
 
-      ctx.clearRect(0, 0, canvasW, canvasH);
+    const cellW = gridWpx / capW;
+    const cellH = gridHpx / capH;
+    const radius = Math.min(cellW, cellH) / 2 * 0.88;
 
-      // Background
-      ctx.save();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(margin.left, margin.top, gridWpx, gridHpx);
-      ctx.restore();
+    ctx.clearRect(0, 0, canvasW, canvasH);
 
-      // Baseplate grid every BPw/BPh tiles
-      ctx.save();
-      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let r = 0; r <= capH; r += BPh) {
-        const y = margin.top + r * cellH;
-        ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + gridWpx, y);
-      }
-      for (let c = 0; c <= capW; c += BPw) {
-        const x = margin.left + c * cellW;
-        ctx.moveTo(x, margin.top); ctx.lineTo(x, margin.top + gridHpx);
-      }
-      ctx.stroke();
-      ctx.restore();
+    // Background
+    ctx.fillStyle = plateBlack ? '#1a1a1a' : '#f8f8f8';
+    ctx.fillRect(margin.left, margin.top, gridWpx, gridHpx);
 
-      // Outer border
-      ctx.save();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(margin.left, margin.top, gridWpx, gridHpx);
-      ctx.restore();
+    // Baseplate grid
+    ctx.save();
+    ctx.strokeStyle = plateBlack ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let r = 0; r <= capH; r += BPh) { const y = margin.top + r*cellH; ctx.moveTo(margin.left,y); ctx.lineTo(margin.left+gridWpx,y); }
+    for (let c = 0; c <= capW; c += BPw) { const x = margin.left + c*cellW; ctx.moveTo(x,margin.top); ctx.lineTo(x,margin.top+gridHpx); }
+    ctx.stroke();
+    ctx.restore();
 
-      const useHighlight = highlightedKeys.size > 0;
+    // Outer border
+    ctx.save();
+    ctx.strokeStyle = plateBlack ? '#94a3b8' : '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(margin.left, margin.top, gridWpx, gridHpx);
+    ctx.restore();
 
-      // Draw mosaic dots with offset
-      for(let y=0; y<mosaicH; y++){
-        for(let x=0; x<mosaicW; x++){
-          const c = tileColorGrid[y][x];
-          const key = rgbToKey(c);
-          const isHit = highlightedKeys.has(key);
-          ctx.globalAlpha = useHighlight ? (isHit ? 1.0 : 0.18) : 1.0;
+    const useHighlight = highlightedKeys.size > 0;
 
-          const px = margin.left + (x + offsetC) * cellW + cellW/2;
-          const py = margin.top  + (y + offsetR) * cellH + cellH/2;
-
-          ctx.beginPath();
-          ctx.arc(px, py, radius, 0, 2*Math.PI);
-          ctx.fillStyle = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
-          ctx.fill();
-
-          if (useHighlight && isHit) {
-            ctx.globalAlpha = 1.0;
-            ctx.lineWidth = Math.max(1, Math.min(radius * 0.25, 3));
-            ctx.strokeStyle = 'rgba(25,118,210,0.9)';
-            ctx.stroke();
-          }
-        }
-      }
-      ctx.globalAlpha = 1.0;
-
-      // Selected cells overlay
-      if (selectedCells.size > 0) {
-        ctx.save();
-        ctx.setLineDash([4,3]);
-        ctx.lineWidth = Math.max(1, Math.min(radius * 0.25, 2));
-        ctx.strokeStyle = 'rgba(255, 0, 0, 0.9)';
-        for (const key of selectedCells) {
-          const [row, col] = key.split(',').map(Number);
-          const px = margin.left + (col + offsetC) * cellW + cellW/2;
-          const py = margin.top  + (row + offsetR) * cellH + cellH/2;
-          ctx.beginPath();
-          ctx.arc(px, py, Math.max(1, radius - 1), 0, 2*Math.PI);
+    // Mosaic dots
+    for (let y = 0; y < mosaicH; y++) {
+      for (let x = 0; x < mosaicW; x++) {
+        const c   = tileColorGrid[y][x];
+        const key = rgbToKey(c);
+        const isHit = highlightedKeys.has(key);
+        ctx.globalAlpha = useHighlight ? (isHit ? 1.0 : 0.15) : 1.0;
+        const px = margin.left + (x + offsetC) * cellW + cellW/2;
+        const py = margin.top  + (y + offsetR) * cellH + cellH/2;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, 2*Math.PI);
+        ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+        ctx.fill();
+        if (useHighlight && isHit) {
+          ctx.globalAlpha = 1.0;
+          ctx.lineWidth = Math.max(1, Math.min(radius*0.25, 3));
+          ctx.strokeStyle = 'rgba(37,99,235,0.9)';
           ctx.stroke();
         }
-        ctx.restore();
       }
+    }
+    ctx.globalAlpha = 1.0;
 
-      // Drag rectangle preview
-      if (selectionDrag) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255,0,0,0.9)';
-        ctx.setLineDash([6,4]);
-        ctx.lineWidth = 1.5;
-        const {startX, startY, endX, endY} = selectionDrag;
-        const x = Math.min(startX, endX);
-        const y = Math.min(startY, endY);
-        const w = Math.abs(endX - startX);
-        const h = Math.abs(endY - startY);
-        ctx.strokeRect(x, y, w, h);
-        ctx.restore();
+    // Selected cells
+    if (selectedCells.size > 0) {
+      ctx.save();
+      ctx.setLineDash([4,3]);
+      ctx.lineWidth = Math.max(1, Math.min(radius*0.25, 2));
+      ctx.strokeStyle = 'rgba(220,38,38,0.9)';
+      for (const key of selectedCells) {
+        const [row,col] = key.split(',').map(Number);
+        const px = margin.left + (col+offsetC)*cellW + cellW/2;
+        const py = margin.top  + (row+offsetR)*cellH + cellH/2;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1,radius-1), 0, 2*Math.PI);
+        ctx.stroke();
       }
+      ctx.restore();
+    }
 
-      // Dynamic label size
-      const labelPx = Math.max(8, Math.min(14, Math.floor(Math.min(cellW, cellH) * 0.45)));
-      ctx.fillStyle = '#000';
-      ctx.font = `${labelPx}px Arial`;
-      ctx.textBaseline = 'middle';
+    // Drag rect
+    if (selectionDrag) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(220,38,38,0.9)';
+      ctx.setLineDash([6,4]);
+      ctx.lineWidth = 1.5;
+      const {startX,startY,endX,endY} = selectionDrag;
+      ctx.strokeRect(Math.min(startX,endX), Math.min(startY,endY), Math.abs(endX-startX), Math.abs(endY-startY));
+      ctx.restore();
+    }
 
-      // Column numbers (top) over mosaic area
-      ctx.textAlign = 'center';
-      for(let x=0; x<mosaicW; x++){
-        ctx.fillText(
-          (x+1).toString(),
-          margin.left + (x + offsetC)*cellW + cellW/2,
-          Math.max(10, margin.top * 0.45)
-        );
-      }
-      // Row numbers (left) for mosaic area
-      ctx.textAlign = 'right';
-      const leftPadding = Math.max(6, Math.min(margin.left - 2, 18));
-      for(let y=0; y<mosaicH; y++){
-        ctx.fillText(
-          (y+1).toString(),
-          leftPadding,
-          margin.top + (y + offsetR)*cellH + cellH/2
-        );
+    // Inner border overlay (drawn on top of mosaic dots)
+    drawInnerBorderOverview(cellW, cellH, radius);
+
+    // Labels
+    const labelPx = Math.max(8, Math.min(14, Math.floor(Math.min(cellW,cellH)*0.45)));
+    ctx.fillStyle = plateBlack ? '#e2e8f0' : '#334155';
+    ctx.font = `${labelPx}px system-ui,sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    for (let x = 0; x < mosaicW; x++)
+      ctx.fillText((x+1).toString(), margin.left+(x+offsetC)*cellW+cellW/2, Math.max(10, margin.top*0.45));
+    ctx.textAlign = 'right';
+    for (let y = 0; y < mosaicH; y++)
+      ctx.fillText((y+1).toString(), Math.max(6, margin.left-2), margin.top+(y+offsetR)*cellH+cellH/2);
+  }
+
+  function drawFocusedPlate() {
+    const {pr, pc} = focusedPlate;
+    const pW = BPw, pH = BPh;
+    const gridWpx = pW * tileScale;
+    const gridHpx = pH * tileScale;
+    mosaicCanvas.width  = gridWpx + margin.left + margin.right;
+    mosaicCanvas.height = gridHpx + margin.top  + margin.bottom;
+
+    const radius = tileScale / 2 * 0.88;
+    ctx.clearRect(0, 0, mosaicCanvas.width, mosaicCanvas.height);
+
+    // Background
+    ctx.fillStyle = plateBlack ? '#1a1a1a' : '#e8eaf0';
+    ctx.fillRect(margin.left, margin.top, gridWpx, gridHpx);
+
+    const useHighlight = highlightedKeys.size > 0;
+
+    for (let r = 0; r < pH; r++) {
+      for (let c = 0; c < pW; c++) {
+        const capRow = pr * pH + r;
+        const capCol = pc * pW + c;
+        const mr = capRow - offsetR;
+        const mc = capCol - offsetC;
+        const px = margin.left + c * tileScale + tileScale/2;
+        const py = margin.top  + r * tileScale + tileScale/2;
+
+        if (mr >= 0 && mr < mosaicH && mc >= 0 && mc < mosaicW) {
+          const color = tileColorGrid[mr][mc];
+          const key   = rgbToKey(color);
+          const isHit = highlightedKeys.has(key);
+          ctx.globalAlpha = useHighlight ? (isHit ? 1.0 : 0.15) : 1.0;
+          ctx.beginPath();
+          ctx.arc(px, py, radius, 0, 2*Math.PI);
+          ctx.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+          ctx.fill();
+          if (useHighlight && isHit) {
+            ctx.globalAlpha = 1.0;
+            ctx.lineWidth = Math.max(1, radius*0.2);
+            ctx.strokeStyle = 'rgba(37,99,235,0.9)';
+            ctx.stroke();
+          }
+          // Selection overlay
+          if (selectedCells.has(`${mr},${mc}`)) {
+            ctx.globalAlpha = 1.0;
+            ctx.save();
+            ctx.setLineDash([3,2]);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = 'rgba(220,38,38,0.9)';
+            ctx.beginPath();
+            ctx.arc(px, py, Math.max(1,radius-1), 0, 2*Math.PI);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+          // Empty stud dot
+          ctx.globalAlpha = 0.25;
+          ctx.beginPath();
+          ctx.arc(px, py, radius*0.55, 0, 2*Math.PI);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
       }
     }
 
-    // init
-    updateHighlightCount();
-    updateCropInfoUI();
-    populatePaletteSelect();
+    // Inner border overlay for focused plate
+    drawInnerBorderFocused(pr, pc);
+
+    // Fine grid lines
+    ctx.save();
+    ctx.strokeStyle = plateBlack ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    for (let r = 0; r <= pH; r++) { const y = margin.top + r*tileScale; ctx.moveTo(margin.left,y); ctx.lineTo(margin.left+gridWpx,y); }
+    for (let c = 0; c <= pW; c++) { const x = margin.left + c*tileScale; ctx.moveTo(x,margin.top); ctx.lineTo(x,margin.top+gridHpx); }
+    ctx.stroke();
+    ctx.restore();
+
+    // Focused border (blue)
+    ctx.save();
+    ctx.strokeStyle = '#1d4ed8';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(margin.left, margin.top, gridWpx, gridHpx);
+    ctx.restore();
+
+    // Labels (1..32)
+    const labelPx = Math.max(8, Math.min(14, Math.floor(tileScale * 0.5)));
+    ctx.fillStyle = '#475569';
+    ctx.font = `${labelPx}px system-ui,sans-serif`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    for (let c = 0; c < pW; c++)
+      ctx.fillText((c+1).toString(), margin.left + c*tileScale + tileScale/2, margin.top/2);
+    ctx.textAlign = 'right';
+    for (let r = 0; r < pH; r++)
+      ctx.fillText((r+1).toString(), margin.left - 4, margin.top + r*tileScale + tileScale/2);
+  }
+
+  // ------ Events ------
+  fitWidthBtn.addEventListener('click',  () => adjustGridToCrop({ keep: 'width'  }));
+  fitHeightBtn.addEventListener('click', () => adjustGridToCrop({ keep: 'height' }));
+  clearHighlightsBtn.addEventListener('click', () => { highlightedKeys.clear(); updateHighlightCount(); updateColorCounter(); drawMosaic(); });
+
+  function onGridSizeChange() {
+    mosaicW = clamp(parseInt(gridWidthInput.value) || 96, 8, 256);
+    mosaicH = clamp(parseInt(gridHeightInput.value)|| 96, 8, 256);
     ensureBaseplatesFitMosaic();
-    centerOffsets(); // default: centered
     updateTotalsUI();
-    drawMosaic();
-  </script>
+    if (lockAspect.checked) setCropperAspectFromBaseplates();
+    if (tileColorGrid.length) drawMosaic();
+  }
+  gridWidthInput.addEventListener('input', onGridSizeChange);
+  gridHeightInput.addEventListener('input', onGridSizeChange);
+
+  tileScaleInput.addEventListener('input', () => {
+    tileScale = clamp(parseInt(tileScaleInput.value)||10, 4, 36);
+    tileScaleOut.textContent = tileScale;
+    if (tileColorGrid.length) drawMosaic();
+  });
+
+  function onBaseplateInputsChange() {
+    BPw    = Math.max(8, Math.min(64, parseInt(bpWInput.value   ||'32',10)));
+    BPh    = Math.max(8, Math.min(64, parseInt(bpHInput.value   ||'32',10)));
+    bpRows = Math.max(1, Math.min(50, parseInt(bpRowsInput.value||'1', 10)));
+    bpCols = Math.max(1, Math.min(50, parseInt(bpColsInput.value||'1', 10)));
+    ensureBaseplatesFitMosaic();
+    updateTotalsUI();
+    setCropperAspectFromBaseplates();
+    if (tileColorGrid.length) drawMosaic();
+  }
+  bpWInput.addEventListener('input', onBaseplateInputsChange);
+  bpHInput.addEventListener('input', onBaseplateInputsChange);
+  bpRowsInput.addEventListener('input', onBaseplateInputsChange);
+  bpColsInput.addEventListener('input', onBaseplateInputsChange);
+
+  function onOffsetChange() {
+    userMoved = true;
+    offsetR = parseInt(offsetRowInput.value||'0',10)||0;
+    offsetC = parseInt(offsetColInput.value||'0',10)||0;
+    clampOffsets();
+    if (tileColorGrid.length) drawMosaic();
+  }
+  offsetRowInput.addEventListener('input', onOffsetChange);
+  offsetColInput.addEventListener('input', onOffsetChange);
+
+  centerBtn.addEventListener('click', () => { userMoved = false; centerOffsets(); if (tileColorGrid.length) drawMosaic(); });
+
+  // Mouse / canvas interaction
+  mosaicCanvas.addEventListener('mousemove', (e) => {
+    const rect = mosaicCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+
+    if (moveMode && dragStart) {
+      const dC = Math.round((x - dragStart.x) / tileScale);
+      const dR = Math.round((y - dragStart.y) / tileScale);
+      offsetC = dragStart.offsetC + dC;
+      offsetR = dragStart.offsetR + dR;
+      userMoved = true;
+      clampOffsets();
+      drawMosaic();
+      return;
+    }
+
+    if (selectionMode && selectionDrag) {
+      selectionDrag.endX = x; selectionDrag.endY = y;
+      const x0=Math.min(selectionDrag.startX,x),y0=Math.min(selectionDrag.startY,y);
+      const x1=Math.max(selectionDrag.startX,x),y1=Math.max(selectionDrag.startY,y);
+      rectToSelectedCells({x0,y0,x1,y1});
+      drawMosaic();
+    } else {
+      const cell = getCellFromCanvasXY(x, y);
+      let tip = '';
+      if (cell) {
+        const mr = cell.row - offsetR, mc = cell.col - offsetC;
+        if (mr>=0 && mr<mosaicH && mc>=0 && mc<mosaicW)
+          tip = focusedPlate ? `Plate R${focusedPlate.pr+1} C${focusedPlate.pc+1} · Stud R${(cell.row - focusedPlate.pr*BPh)+1} C${(cell.col - focusedPlate.pc*BPw)+1} · Mosaic R${mr+1} C${mc+1}` : `Row ${mr+1}, Col ${mc+1}`;
+      }
+      if (tip) {
+        tooltip.style.display = 'block';
+        tooltip.textContent = tip;
+        tooltip.style.left = `${e.clientX}px`;
+        tooltip.style.top  = `${e.clientY}px`;
+        statusEl.textContent = `Hovering: ${tip}`;
+      } else {
+        tooltip.style.display = 'none';
+        statusEl.textContent = 'Hover or click a tile to see its position.';
+      }
+    }
+  });
+
+  mosaicCanvas.addEventListener('mouseleave', () => {
+    tooltip.style.display = 'none';
+    if (!selectionMode) statusEl.textContent = 'Hover or click a tile to see its position.';
+  });
+
+  mosaicCanvas.addEventListener('click', (e) => {
+    if (selectionMode || moveMode) return;
+    const rect = mosaicCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    const cell = getCellFromCanvasXY(x, y);
+    if (cell) {
+      const mr = cell.row - offsetR, mc = cell.col - offsetC;
+      statusEl.textContent = (mr>=0 && mr<mosaicH && mc>=0 && mc<mosaicW)
+        ? `Pinned: Row ${mr+1}, Column ${mc+1}` : 'Hover or click a tile to see its position.';
+    }
+  });
+
+  mosaicCanvas.addEventListener('mousedown', (e) => {
+    const rect = mosaicCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (moveMode) { dragStart = {x, y, offsetR, offsetC}; return; }
+    if (!selectionMode) return;
+    selectionDrag = {startX:x,startY:y,endX:x,endY:y};
+    selectedCells.clear(); selectedCountEl.textContent='0'; drawMosaic();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragStart) dragStart = null;
+    if (!selectionMode || !selectionDrag) return;
+    selectionDrag = null; drawMosaic();
+  });
+
+  toggleSelectModeBtn.addEventListener('click', () => {
+    selectionMode = !selectionMode;
+    if (selectionMode && moveMode) { moveMode = false; toggleMoveModeBtn.setAttribute('aria-pressed','false'); }
+    toggleSelectModeBtn.setAttribute('aria-pressed', selectionMode ? 'true' : 'false');
+    statusEl.textContent = selectionMode ? 'Selection: drag to select tiles.' : 'Selection off.';
+    tooltip.style.display = selectionMode ? 'none' : tooltip.style.display;
+  });
+
+  toggleMoveModeBtn.addEventListener('click', () => {
+    moveMode = !moveMode;
+    if (moveMode && selectionMode) { selectionMode = false; toggleSelectModeBtn.setAttribute('aria-pressed','false'); }
+    toggleMoveModeBtn.setAttribute('aria-pressed', moveMode ? 'true' : 'false');
+    statusEl.textContent = moveMode ? 'Move: drag the mosaic within the baseplate.' : 'Move off.';
+    tooltip.style.display = moveMode ? 'none' : tooltip.style.display;
+  });
+
+  clearSelectionBtn.addEventListener('click', () => { selectedCells.clear(); selectedCountEl.textContent='0'; selectionDrag=null; drawMosaic(); });
+
+  paletteSelect.addEventListener('change', () => { customColorInput.disabled = paletteSelect.value !== 'custom'; });
+
+  applySelectionBtn.addEventListener('click', applySelectionColor);
+
+  undoButton.addEventListener('click', () => { if (historyStack.length>0) restoreGrid(historyStack.pop()); });
+
+  resetButton.addEventListener('click', () => { if (originalGrid.length>0){ historyStack=[]; restoreGrid(originalGrid); } });
+
+  downloadPNG.addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = focusedPlate ? `plate_r${focusedPlate.pr+1}_c${focusedPlate.pc+1}.png` : 'lego_mosaic.png';
+    a.href = mosaicCanvas.toDataURL('image/png');
+    a.click();
+  });
+
+  function initCropper(cropData) {
+    if (cropper) cropper.destroy();
+    const { capW, capH } = capDims();
+    cropper = new Cropper(image, {
+      aspectRatio: lockAspect.checked ? (capW / capH) : NaN,
+      viewMode: 1, dragMode: 'move', autoCropArea: 1,
+      ready() {
+        if (cropData) cropper.setData(cropData);
+        updateCropInfoUI();
+      },
+      crop() { updateCropInfoUI(); }
+    });
+  }
+
+  imageInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) { createButton.disabled = true; return; }
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      imageBase64 = evt.target.result;
+      image.src = imageBase64;
+      createButton.disabled = false;
+      image.onload = () => {
+        initCropper(pendingCropData || null);
+        pendingCropData = null;
+      };
+    };
+    reader.readAsDataURL(file);
+  });
+
+  lockAspect.addEventListener('change', () => { setCropperAspectFromBaseplates(); updateCropInfoUI(); });
+
+  createButton.addEventListener('click', () => {
+    if (!cropper) return;
+    const croppedCanvas = cropper.getCroppedCanvas({ width: mosaicW, height: mosaicH });
+    const temp = document.createElement('canvas');
+    temp.width = mosaicW; temp.height = mosaicH;
+    const tctx = temp.getContext('2d');
+    tctx.drawImage(croppedCanvas, 0, 0, mosaicW, mosaicH);
+    const { data } = tctx.getImageData(0, 0, mosaicW, mosaicH);
+
+    colorMap = {}; tileColorGrid = []; rawColorGrid = [];
+    for (let y = 0; y < mosaicH; y++) {
+      const rowQ = [], rowR = [];
+      for (let x = 0; x < mosaicW; x++) {
+        const i = (y*mosaicW+x)*4;
+        const r=data[i], g=data[i+1], b=data[i+2];
+        rowR.push([r,g,b]);
+        let best=legoColors[0].rgb, min=Infinity;
+        for (const {rgb} of legoColors) { const d=(r-rgb[0])**2+(g-rgb[1])**2+(b-rgb[2])**2; if(d<min){min=d;best=rgb;} }
+        rowQ.push(best);
+        const key=rgbToKey(best); colorMap[key]=(colorMap[key]||0)+1;
+      }
+      tileColorGrid.push(rowQ); rawColorGrid.push(rowR);
+    }
+    originalGrid = JSON.parse(JSON.stringify(tileColorGrid));
+    selectedCells.clear(); selectedCountEl.textContent='0';
+    ensureBaseplatesFitMosaic();
+    if (!userMoved) centerOffsets(); else clampOffsets();
+    drawMosaic(); updateColorCounter(); populatePaletteSelect(); updateTotalsUI(); scheduleAutoSave();
+  });
+
+  autoPaletteBtn.addEventListener('click', async () => {
+    let input = prompt('How many colors? (2–64)', '16');
+    if (input === null) return;
+    input = parseInt(input, 10);
+    if (Number.isNaN(input)) { alert('Enter a valid number.'); return; }
+    const K = clamp(input, 2, 64);
+
+    if (!rawColorGrid.length) {
+      if (!cropper) return alert('Load an image first.');
+      const croppedCanvas = cropper.getCroppedCanvas({ width: mosaicW, height: mosaicH });
+      const t = document.createElement('canvas');
+      t.width = mosaicW; t.height = mosaicH;
+      const tctx = t.getContext('2d');
+      tctx.drawImage(croppedCanvas, 0, 0, mosaicW, mosaicH);
+      const { data } = tctx.getImageData(0, 0, mosaicW, mosaicH);
+      rawColorGrid = [];
+      for (let y=0; y<mosaicH; y++) {
+        const row=[];
+        for (let x=0; x<mosaicW; x++) { const i=(y*mosaicW+x)*4; row.push([data[i],data[i+1],data[i+2]]); }
+        rawColorGrid.push(row);
+      }
+    }
+
+    const samples=[], total=mosaicW*mosaicH, step=Math.max(1,Math.floor(total/10000));
+    for (let y=0;y<mosaicH;y+=step) for (let x=0;x<mosaicW;x+=step) samples.push(rawColorGrid[y][x]);
+
+    const palette = kmeansPalette(samples, K);
+    palette.sort((a,b) => luminance(a[0],a[1],a[2]) - luminance(b[0],b[1],b[2]));
+    legoColors = palette.map((rgb,i) => ({ name:`Auto ${String(i+1).padStart(2,'0')}`, rgb }));
+    populatePaletteSelect();
+
+    saveHistory(); highlightedKeys.clear(); updateHighlightCount();
+    colorMap={}; tileColorGrid=[];
+    for (let y=0;y<mosaicH;y++) {
+      const rowQ=[];
+      for (let x=0;x<mosaicW;x++) {
+        const [r,g,b]=rawColorGrid[y][x];
+        let best=legoColors[0].rgb, min=Infinity;
+        for (const {rgb} of legoColors) { const d=(r-rgb[0])**2+(g-rgb[1])**2+(b-rgb[2])**2; if(d<min){min=d;best=rgb;} }
+        rowQ.push(best);
+        const key=rgbToKey(best); colorMap[key]=(colorMap[key]||0)+1;
+      }
+      tileColorGrid.push(rowQ);
+    }
+    drawMosaic(); updateColorCounter();
+  });
+
+  // ------ Init ------
+  updateHighlightCount();
+  updateCropInfoUI();
+  populatePaletteSelect();
+  borderColorRgb = getBorderRgb();
+  ensureBaseplatesFitMosaic();
+  centerOffsets();
+  updateTotalsUI();
+  buildPlateNav();
+  drawMosaic();
+  updateSessionUI();
+  autoCloudLoad(); // auto-sync from cloud (falls back to sessionStorage if offline)
+</script>
 </body>
 </html>
